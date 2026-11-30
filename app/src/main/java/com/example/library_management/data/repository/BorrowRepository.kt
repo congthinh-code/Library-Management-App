@@ -1,0 +1,108 @@
+package com.example.library_management.data.repository
+
+import com.example.library_management.data.local.dao.BorrowRecordDao
+import com.example.library_management.data.local.entity.BorrowRecordEntity
+import com.example.library_management.data.model.BorrowStatus
+
+/**
+ * Repository trung gian cho dữ liệu lịch sử mượn/trả sách,
+ * kết nối BorrowRecordDao với tầng ViewModel / UI.
+ */
+class BorrowRecordRepository(
+    private val borrowRecordDao: BorrowRecordDao
+) {
+
+    /**
+     * Thêm mới một bản ghi mượn sách sau khi kiểm tra hợp lệ dữ liệu và chuẩn hóa studentId.
+     * Giữ nguyên OnConflictStrategy.ABORT từ DAO và trả về ID bản ghi mới.
+     */
+    suspend fun insertBorrowRecord(record: BorrowRecordEntity): Long {
+        val normalizedRecord = validateAndNormalizeRecord(record)
+        return borrowRecordDao.insertBorrowRecord(normalizedRecord)
+    }
+
+    /**
+     * Lấy thông tin bản ghi mượn sách theo recordId.
+     * Trả về null nếu recordId <= 0 hoặc không tìm thấy bản ghi.
+     */
+    suspend fun getBorrowRecordById(recordId: Int): BorrowRecordEntity? {
+        if (recordId <= 0) {
+            return null
+        }
+        return borrowRecordDao.getBorrowRecordById(recordId)
+    }
+
+    /**
+     * Lấy toàn bộ danh sách lịch sử mượn sách, giữ nguyên thứ tự borrowDate giảm dần.
+     */
+    suspend fun getAllBorrowRecords(): List<BorrowRecordEntity> {
+        return borrowRecordDao.getAllBorrowRecords()
+    }
+
+    /**
+     * Lấy danh sách lịch sử mượn sách của một sinh viên theo studentId (đã trim).
+     * Trả về danh sách rỗng nếu studentId rỗng hoặc chỉ toàn khoảng trắng.
+     */
+    suspend fun getBorrowRecordsByStudent(studentId: String): List<BorrowRecordEntity> {
+        val trimmedStudentId = studentId.trim()
+        if (trimmedStudentId.isEmpty()) {
+            return emptyList()
+        }
+        return borrowRecordDao.getBorrowRecordsByStudent(trimmedStudentId)
+    }
+
+    /**
+     * Lọc danh sách lịch sử mượn sách theo trạng thái BorrowStatus,
+     * giữ nguyên thứ tự borrowDate giảm dần.
+     */
+    suspend fun getBorrowRecordsByStatus(status: BorrowStatus): List<BorrowRecordEntity> {
+        return borrowRecordDao.getBorrowRecordsByStatus(status)
+    }
+
+    /**
+     * Cập nhật bản ghi mượn sách sau khi kiểm tra recordId > 0 và các ràng buộc dữ liệu.
+     * Trả về số dòng dữ liệu được cập nhật.
+     */
+    suspend fun updateBorrowRecord(record: BorrowRecordEntity): Int {
+        require(record.recordId > 0) { "Mã bản ghi (recordId) phải lớn hơn 0 khi cập nhật." }
+        val normalizedRecord = validateAndNormalizeRecord(record)
+        return borrowRecordDao.updateBorrowRecord(normalizedRecord)
+    }
+
+    /**
+     * Xóa bản ghi mượn sách thông qua DAO.
+     * Không bắt/nuốt ngoại lệ để tầng gọi xử lý trực tiếp nếu phát sinh lỗi Database.
+     */
+    suspend fun deleteBorrowRecord(record: BorrowRecordEntity): Int {
+        return borrowRecordDao.deleteBorrowRecord(record)
+    }
+
+    /**
+     * Hàm dùng chung để kiểm tra tính hợp lệ của dữ liệu và chuẩn hóa studentId.
+     * Không tự động thay đổi status, returnDate hay chuyển đổi kiểu dữ liệu.
+     */
+    private fun validateAndNormalizeRecord(record: BorrowRecordEntity): BorrowRecordEntity {
+        val trimmedStudentId = record.studentId.trim()
+
+        require(trimmedStudentId.isNotEmpty()) {
+            "Mã sinh viên (studentId) không được để trống."
+        }
+        require(record.bookId > 0) {
+            "Mã sách (bookId) phải lớn hơn 0."
+        }
+        require(record.borrowDate <= record.dueDate) {
+            "Ngày mượn (borrowDate) phải nhỏ hơn hoặc bằng hạn trả (dueDate)."
+        }
+
+        if (record.returnDate != null) {
+            require(record.returnDate >= record.borrowDate) {
+                "Ngày trả thực tế (returnDate) phải lớn hơn hoặc bằng ngày mượn (borrowDate)."
+            }
+            require(record.status != BorrowStatus.BORROWING) {
+                "Khi đã có ngày trả thực tế (returnDate != null), trạng thái không được là BORROWING."
+            }
+        }
+
+        return record.copy(studentId = trimmedStudentId)
+    }
+}
