@@ -1,292 +1,292 @@
 package com.example.library_management.ui.screen
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModelProvider
+import com.example.library_management.LibraryManagementApplication
 import com.example.library_management.data.model.Book
 import com.example.library_management.data.model.sampleBooks
 import com.example.library_management.ui.components.BookCard
 import com.example.library_management.ui.components.BookDetailDialog
 import com.example.library_management.ui.components.CategorySection
 import com.example.library_management.ui.components.RecentSearchSection
+import com.example.library_management.ui.components.SearchBarComponent
+import com.example.library_management.ui.viewmodel.CategoryViewModel
+import com.example.library_management.ui.viewmodel.BookViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
     modifier: Modifier = Modifier
 ) {
-    var searchText by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf("Tất cả") }
-    var selectedBook by remember { mutableStateOf<Book?>(null) } // Trạng thái lưu sách xem chi tiết
+    val context = LocalContext.current
+    val activity = context as ComponentActivity
+    val appContainer = (context.applicationContext as LibraryManagementApplication).appContainer
 
-    val categories = listOf("Tất cả", "Lập trình", "Java", "Kotlin", "Thuật toán", "Văn học", "Khoa học", "Công nghệ")
-    val recentSearches = listOf("Vũ trụ", "Trí tuệ nhân tạo", "Sapiens", "Clean Code")
+    val categoryViewModel: CategoryViewModel = remember(activity, appContainer) {
+        ViewModelProvider(
+            activity,
+            appContainer.categoryViewModelFactory
+        )[CategoryViewModel::class.java]
+    }
+    val categoryUiState by categoryViewModel.uiState.collectAsState()
 
-    val filteredBooks = sampleBooks.filter { book ->
-        val matchesSearch = searchText.isBlank() ||
-                book.title.contains(searchText, ignoreCase = true) ||
-                book.author.contains(searchText, ignoreCase = true) ||
-                book.category.contains(searchText, ignoreCase = true)
-
-        val matchesCategory = selectedCategory == "Tất cả" ||
-                book.category.equals(selectedCategory, ignoreCase = true)
-
-        matchesSearch && matchesCategory
+    val bookViewModel: BookViewModel = remember(activity, appContainer) {
+        ViewModelProvider(
+            activity,
+            appContainer.bookViewModelFactory
+        )[BookViewModel::class.java]
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(vertical = 16.dp)
-        ) {
-            // 1. Header Tìm kiếm
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        IconButton(onClick = { }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Quay lại",
-                                tint = Color(0xFF1A1C19)
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = "Thư Viện Số",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                                color = Color(0xFF1A1C19)
-                            )
-                            Text(
-                                text = "Tìm Kiếm",
-                                fontSize = 12.sp,
-                                color = Color.Gray
-                            )
-                        }
-                    }
+    val bookUiState by bookViewModel.uiState.collectAsState()
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        IconButton(onClick = { }) {
-                            Icon(
-                                imageVector = Icons.Outlined.Notifications,
-                                contentDescription = "Thông báo",
-                                tint = Color(0xFF1A1C19)
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(Color.LightGray),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(text = "Đ", fontWeight = FontWeight.Bold, color = Color.DarkGray)
-                        }
-                    }
-                }
-            }
+    var searchText by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("Tất cả") }
+    var selectedBook by remember { mutableStateOf<Book?>(null) }
 
-            // 2. SearchBar
-            item {
-                OutlinedTextField(
-                    value = searchText,
-                    onValueChange = { searchText = it },
-                    placeholder = { Text("Tìm kiếm sách, tác giả, tài liệu...", fontSize = 14.sp, color = Color.Gray) },
-                    leadingIcon = {
-                        Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = Color(0xFF006C45))
-                    },
-                    trailingIcon = {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(end = 8.dp)
-                        ) {
-                            if (searchText.isNotEmpty()) {
-                                IconButton(onClick = { searchText = "" }, modifier = Modifier.size(24.dp)) {
-                                    Icon(imageVector = Icons.Default.Close, contentDescription = "Xóa", tint = Color.Gray, modifier = Modifier.size(16.dp))
-                                }
-                            }
-                            IconButton(onClick = { }, modifier = Modifier.size(24.dp)) {
-                                Icon(imageVector = Icons.Default.Mic, contentDescription = "Mic", tint = Color.Gray, modifier = Modifier.size(18.dp))
-                            }
-                        }
-                    },
-                    shape = RoundedCornerShape(24.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color.Transparent,
-                        unfocusedBorderColor = Color.Transparent,
-                        focusedContainerColor = Color(0xFFF1F3F4),
-                        unfocusedContainerColor = Color(0xFFF1F3F4)
-                    ),
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
+    val recentSearches = remember {
+        listOf("Clean Code", "Kotlin", "Thuật toán", "Effective Java")
+    }
+
+    val categories: List<String> = remember(categoryUiState.categories) {
+        val dbNames = categoryUiState.categories
+            .map { it.name.trim() }
+            .filter { it.isNotEmpty() && !it.equals("Tất cả", ignoreCase = true) }
+            .distinct()
+        listOf("Tất cả") + dbNames
+    }
+
+    LaunchedEffect(categories) {
+        if (selectedCategory !in categories) {
+            selectedCategory = "Tất cả"
+            bookViewModel.onCategorySelected(null)
+        }
+    }
+
+    val filteredBooks = bookUiState.books
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(vertical = 16.dp)
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Tìm kiếm sách",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1A1C19)
+                )
+                Text(
+                    text = "Tìm theo tên sách, tác giả hoặc danh mục",
+                    fontSize = 13.sp,
+                    color = Color.Gray
                 )
             }
+        }
 
-            // 3. Tìm gần đây
+        item {
+            SearchBarComponent(
+                searchText = searchText,
+                onSearchTextChanged = { query ->
+                    searchText = query
+                    bookViewModel.onSearchQueryChanged(query)
+                }
+            )
+        }
+
+        if (searchText.isBlank()) {
             item {
                 RecentSearchSection(
                     recentSearches = recentSearches,
-                    onTagClicked = { term -> searchText = term }
+                    onTagClicked = { query ->
+                        searchText = query
+                        bookViewModel.onSearchQueryChanged(query)
+                    }
                 )
             }
+        }
 
-            // 4. Category Section
-            item {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CategorySection(
                     categories = categories,
                     selectedCategory = selectedCategory,
-                    onCategorySelected = { selectedCategory = it }
-                )
-            }
+                    onCategorySelected = { category ->
+                        selectedCategory = category
 
-            // 5. Thống kê kết quả
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                        bookViewModel.onCategorySelected(
+                            category = category.takeIf { it != "Tất cả" }
+                        )
+                    }
+                )
+
+                if (categoryUiState.isLoading) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp)
                     ) {
-                        Text(
-                            text = "Kết quả tìm kiếm",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1A1C19)
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(14.dp),
+                            strokeWidth = 2.dp,
+                            color = Color(0xFF006C45)
                         )
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFE8F5E9))
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = "${filteredBooks.size} cuốn sách",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF006C45)
-                            )
-                        }
-                    }
-
-                    Surface(
-                        onClick = { },
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFF1F3F4)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(text = "Phổ biến nhất", fontSize = 12.sp, color = Color(0xFF1A1C19))
-                            Icon(imageVector = Icons.Outlined.Tune, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(14.dp))
-                        }
-                    }
-                }
-            }
-
-            // 6. Danh sách sách / Trạng thái trống
-            if (filteredBooks.isEmpty()) {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 48.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
                         Text(
-                            text = "Không tìm thấy sách phù hợp",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color.Gray,
-                            textAlign = TextAlign.Center
+                            text = "Đang tải danh mục...",
+                            fontSize = 12.sp,
+                            color = Color.Gray
                         )
                     }
                 }
-            } else {
-                item {
-                    val chunkedBooks = filteredBooks.chunked(2)
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+
+                categoryUiState.errorMessage?.let { error ->
+                    if (error.isNotBlank()) {
+                        Text(
+                            text = error,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                    }
+                }
+
+                if (bookUiState.isLoading) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp)
                     ) {
-                        chunkedBooks.forEach { rowBooks ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                rowBooks.forEach { book ->
-                                    Box(modifier = Modifier.weight(1f)) {
-                                        BookCard(
-                                            book = book,
-                                            onClick = { selectedBook = book } // Gán sách được chọn khi click vào Card
-                                        )
-                                    }
-                                }
-                                if (rowBooks.size == 1) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                }
-                            }
-                        }
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(14.dp),
+                            strokeWidth = 2.dp,
+                            color = Color(0xFF006C45)
+                        )
+
+                        Text(
+                            text = "Đang tải sách...",
+                            fontSize = 12.sp,
+                            color = Color.Gray
+                        )
+                    }
+                }
+
+                bookUiState.errorMessage?.let { error ->
+                    if (error.isNotBlank()) {
+                        Text(
+                            text = error,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
                     }
                 }
             }
+        }
 
-            // 7. Footer
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Kết quả (${filteredBooks.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1A1C19)
+                )
+                if (selectedCategory != "Tất cả" || searchText.isNotBlank()) {
                     Text(
-                        text = "Đã hiển thị toàn bộ ${filteredBooks.size} kết quả",
-                        fontSize = 12.sp,
-                        color = Color.Gray
+                        text = selectedCategory,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF006C45),
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
         }
 
-        // Hiển thị Dialog chi tiết sách khi người dùng bấm vào Card
-        BookDetailDialog(book = selectedBook, onDismiss = { selectedBook = null })
+        if (filteredBooks.isEmpty()) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Không tìm thấy sách phù hợp",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF1A1C19)
+                    )
+                    Text(
+                        text = "Thử từ khóa khác hoặc chọn danh mục \"Tất cả\"",
+                        fontSize = 13.sp,
+                        color = Color.Gray
+                    )
+                }
+            }
+        } else {
+            item {
+                val chunkedBooks = filteredBooks.chunked(2)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    chunkedBooks.forEach { rowBooks ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            rowBooks.forEach { book ->
+                                Box(modifier = Modifier.weight(1f)) {
+                                    BookCard(
+                                        book = book,
+                                        onClick = { selectedBook = book }
+                                    )
+                                }
+                            }
+                            if (rowBooks.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
+
+    BookDetailDialog(
+        book = selectedBook,
+        onDismiss = { selectedBook = null }
+    )
 }

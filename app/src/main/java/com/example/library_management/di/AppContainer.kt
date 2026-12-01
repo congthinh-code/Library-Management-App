@@ -1,0 +1,74 @@
+package com.example.library_management.di
+
+import android.content.Context
+import com.example.library_management.data.local.database.LibraryDatabase
+import com.example.library_management.data.repository.BookRepository
+import com.example.library_management.data.repository.BorrowRecordRepository
+import com.example.library_management.data.repository.CategoryRepository
+import com.example.library_management.data.repository.FavoriteRepository
+import com.example.library_management.data.repository.UserRepository
+import com.example.library_management.ui.viewmodel.BookViewModelFactory
+import com.example.library_management.ui.viewmodel.BorrowRecordViewModelFactory
+import com.example.library_management.ui.viewmodel.CategoryViewModelFactory
+import com.example.library_management.ui.viewmodel.FavoriteViewModelFactory
+import com.example.library_management.ui.viewmodel.UserViewModelFactory
+
+/**
+ * Container quản lý khởi tạo thủ công (Manual DI) cho toàn bộ ứng dụng.
+ * Mỗi Database, Repository và ViewModelFactory chỉ được khởi tạo một lần
+ * trong suốt vòng đời của Application.
+ */
+class AppContainer(context: Context) {
+
+    // Luôn dùng applicationContext để tránh rò rỉ bộ nhớ (memory leak) do giữ Activity Context
+    private val appContext: Context = context.applicationContext
+
+    // Khởi tạo Room Database thông qua Singleton có sẵn của dự án
+    private val database: LibraryDatabase by lazy {
+        LibraryDatabase.getDatabase(appContext)
+    }
+
+    // ==================== 5 REPOSITORY ====================
+
+    val userRepository: UserRepository by lazy {
+        UserRepository(database.userDao())
+    }
+
+    val categoryRepository: CategoryRepository by lazy {
+        CategoryRepository(database.categoryDao())
+    }
+
+    val bookRepository: BookRepository by lazy {
+        BookRepository(database.bookDao())
+    }
+
+    val borrowRecordRepository: BorrowRecordRepository by lazy {
+        BorrowRecordRepository(database.borrowRecordDao())
+    }
+
+    val favoriteRepository: FavoriteRepository by lazy {
+        FavoriteRepository(database.favoriteDao())
+    }
+
+    // ==================== 5 VIEWMODEL FACTORY ====================
+
+    val userViewModelFactory: UserViewModelFactory by lazy {
+        UserViewModelFactory(userRepository)
+    }
+
+    val categoryViewModelFactory: CategoryViewModelFactory by lazy {
+        CategoryViewModelFactory(categoryRepository)
+    }
+
+    val bookViewModelFactory: BookViewModelFactory by lazy {
+        BookViewModelFactory(bookRepository)
+    }
+
+    val borrowRecordViewModelFactory: BorrowRecordViewModelFactory by lazy {
+        BorrowRecordViewModelFactory(borrowRecordRepository)
+    }
+
+    val favoriteViewModelFactory: FavoriteViewModelFactory by lazy {
+        FavoriteViewModelFactory(favoriteRepository)
+    }
+}
