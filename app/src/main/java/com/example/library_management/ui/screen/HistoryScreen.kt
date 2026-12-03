@@ -21,19 +21,73 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.library_management.data.model.BorrowStatus
-import com.example.library_management.data.model.sampleBorrowHistories
+import com.example.library_management.data.model.BorrowHistory
 import com.example.library_management.ui.components.HistoryItemCard
+import com.example.library_management.LibraryManagementApplication
+import com.example.library_management.ui.viewmodel.BookViewModel
+import com.example.library_management.ui.viewmodel.BorrowRecordViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun HistoryScreen(
     modifier: Modifier = Modifier
 ) {
-    var selectedFilter by remember { mutableStateOf("Tất cả") }
+    val context = LocalContext.current
+
+    val appContainer =
+        (context.applicationContext as LibraryManagementApplication).appContainer
+
+    val borrowRecordViewModel: BorrowRecordViewModel = viewModel(
+        factory = appContainer.borrowRecordViewModelFactory
+    )
+
+    val bookViewModel: BookViewModel = viewModel(
+        factory = appContainer.bookViewModelFactory
+    )
+
+    val borrowRecordUiState by borrowRecordViewModel.uiState.collectAsState()
+    val bookUiState by bookViewModel.uiState.collectAsState()
+
+    var selectedFilter by remember {
+        mutableStateOf("Tất cả")
+    }
+
     val filters = listOf("Tất cả", "Đang mượn", "Đã trả", "Quá hạn")
 
-    // Lọc danh sách lịch sử theo trạng thái được chọn thực tế
-    val filteredHistories = sampleBorrowHistories.filter { history ->
+    // Chỉ lấy lịch sử của sinh viên đang đăng nhập (hiện dùng SV001)
+    val studentBorrowRecords = borrowRecordUiState.borrowRecords.filter {
+        it.studentId == "SV001"
+    }
+
+    // Chuyển đổi timestamp thành ngày/tháng/năm
+    val dateFormatter = remember {
+        SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+    }
+
+    // Chuyển dữ liệu Room thành BorrowHistory để tái sử dụng giao diện
+    val histories = studentBorrowRecords.map { record ->
+        BorrowHistory(
+            id = record.recordId,
+            bookId = record.bookId,
+            borrowDate = dateFormatter.format(Date(record.borrowDate)),
+            dueDate = dateFormatter.format(Date(record.dueDate)),
+            returnDate = record.returnDate?.let {
+                dateFormatter.format(Date(it))
+            },
+            status = record.status
+        )
+    }
+
+    // Lọc lịch sử theo trạng thái
+    val filteredHistories = histories.filter { history ->
         when (selectedFilter) {
             "Đang mượn" -> history.status == BorrowStatus.BORROWING
             "Đã trả" -> history.status == BorrowStatus.RETURNED
@@ -195,7 +249,15 @@ fun HistoryScreen(
 
             // Danh sách lịch sử mượn sách
             items(filteredHistories) { history ->
-                HistoryItemCard(history = history)
+                val book = bookUiState.allBooks.firstOrNull {
+                    it.id == history.bookId
+                }
+
+                HistoryItemCard(
+                    history = history,
+                    bookTitle = book?.title ?: "Sách không xác định",
+                    bookAuthor = book?.author ?: "Tác giả không rõ"
+                )
             }
 
             // Trạng thái nếu không có kết quả lọc

@@ -1,6 +1,5 @@
 package com.example.library_management.data.model
 
-
 data class Book(
     val id: Int,
     val title: String,

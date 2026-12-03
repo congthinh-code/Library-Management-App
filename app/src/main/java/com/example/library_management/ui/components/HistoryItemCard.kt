@@ -21,16 +21,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.library_management.data.model.BorrowHistory
 import com.example.library_management.data.model.BorrowStatus
-import com.example.library_management.data.model.sampleBooks
 
 @Composable
 fun HistoryItemCard(
     history: BorrowHistory,
+    bookTitle: String = "Sách không xác định",
+    bookAuthor: String = "Tác giả không rõ",
     modifier: Modifier = Modifier
 ) {
-    val book = sampleBooks.find { it.id == history.bookId }
-    val bookTitle = book?.title ?: "Sách không xác định"
-    val bookAuthor = book?.author ?: "Tác giả không rõ"
 
     val (statusText, statusBgColor, statusTextColor, statusIcon) = when (history.status) {
         BorrowStatus.BORROWING -> Quad(

@@ -158,6 +158,10 @@ class FavoriteViewModel(
 
             try {
                 val insertedId = favoriteRepository.insertFavorite(normalizedFavorite)
+                android.util.Log.d(
+                    "FavoriteDebug",
+                    "INSERT RESULT: insertedId=$insertedId, studentId=$trimmedStudentId, bookId=${normalizedFavorite.bookId}"
+                )
                 if (insertedId == -1L) {
                     _uiState.update { currentState ->
                         currentState.copy(
@@ -171,6 +175,10 @@ class FavoriteViewModel(
                 // Tải danh sách mới của sinh viên vừa thêm, nhưng quyết định cập nhật favorites
                 // ngay bên trong _uiState.update dựa vào currentState.currentStudentId mới nhất
                 val latestFavoritesForStudent = favoriteRepository.getFavoritesByStudent(trimmedStudentId)
+                android.util.Log.d(
+                    "FavoriteDebug",
+                    "DATABASE RESULT: $latestFavoritesForStudent"
+                )
 
                 _uiState.update { currentState ->
                     val nextFavorites = if (currentState.currentStudentId == trimmedStudentId) {

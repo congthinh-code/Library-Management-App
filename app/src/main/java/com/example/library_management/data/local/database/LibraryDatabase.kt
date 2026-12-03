@@ -19,6 +19,9 @@ import com.example.library_management.data.local.entity.BorrowRecordEntity
 import com.example.library_management.data.local.entity.CategoryEntity
 import com.example.library_management.data.local.entity.FavoriteEntity
 import com.example.library_management.data.local.entity.UserEntity
+import com.example.library_management.data.model.BorrowStatus
+import java.text.SimpleDateFormat
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -93,6 +96,21 @@ abstract class LibraryDatabase : RoomDatabase() {
         private suspend fun seedMissingCategoriesAndBooks(database: LibraryDatabase) {
             val categoryDao = database.categoryDao()
             val bookDao = database.bookDao()
+            val userDao = database.userDao()
+
+            // 0. Tạo sinh viên thử nghiệm nếu chưa tồn tại
+            val testStudent = UserEntity(
+                studentId = "SV001",
+                fullName = "Sinh viên thử nghiệm",
+                email = "sv001@example.com",
+                faculty = "Công nghệ thông tin",
+                className = "CNTT",
+                avatarUrl = null
+            )
+
+            if (userDao.getUserById(testStudent.studentId) == null) {
+                userDao.insertUser(testStudent)
+            }
 
             val seedCategories = listOf(
                 CategoryEntity(
@@ -331,6 +349,61 @@ abstract class LibraryDatabase : RoomDatabase() {
                         availableQuantity = safeAvailableQuantity
                     )
                 )
+            }
+
+            // 4. Seed lịch sử mượn thử nghiệm nếu SV001 chưa có lịch sử
+            val borrowRecordDao = database.borrowRecordDao()
+            val existingRecords = borrowRecordDao.getBorrowRecordsByStudent("SV001")
+
+            if (existingRecords.isEmpty()) {
+
+                val dateFormatter = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                    isLenient = false
+                }
+
+                fun toTimestamp(date: String): Long {
+                    return requireNotNull(dateFormatter.parse(date)).time
+                }
+
+                val testBorrowRecords = listOf(
+                    // Đang mượn: Clean Code
+                    BorrowRecordEntity(
+                        studentId = "SV001",
+                        bookId = 101,
+                        borrowDate = toTimestamp("2026-11-25"),
+                        dueDate = toTimestamp("2026-12-09"),
+                        returnDate = null,
+                        status = BorrowStatus.BORROWING
+                    ),
+
+                    // Đã trả: Effective Java
+                    BorrowRecordEntity(
+                        studentId = "SV001",
+                        bookId = 103,
+                        borrowDate = toTimestamp("2026-11-01"),
+                        dueDate = toTimestamp("2026-11-15"),
+                        returnDate = toTimestamp("2026-11-12"),
+                        status = BorrowStatus.RETURNED
+                    ),
+
+                    // Quá hạn: Kotlin in Action
+                    BorrowRecordEntity(
+                        studentId = "SV001",
+                        bookId = 106,
+                        borrowDate = toTimestamp("2026-10-01"),
+                        dueDate = toTimestamp("2026-10-15"),
+                        returnDate = null,
+                        status = BorrowStatus.OVERDUE
+                    )
+                )
+
+                testBorrowRecords.forEach { record ->
+                    borrowRecordDao.insertBorrowRecord(record)
+                }
+
+                Log.d(TAG, "Đã tạo ${testBorrowRecords.size} bản ghi mượn thử nghiệm cho SV001.")
+            } else {
+                Log.d(TAG, "SV001 đã có lịch sử mượn, bỏ qua seed dữ liệu thử nghiệm.")
             }
         }
     }

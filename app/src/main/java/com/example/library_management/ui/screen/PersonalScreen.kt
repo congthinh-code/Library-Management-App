@@ -24,7 +24,8 @@ import com.example.library_management.ui.components.*
 
 @Composable
 fun PersonalScreen(
-    onHistoryClick: () -> Unit = {}, // Bổ sung callback điều hướng lịch sử mượn sách
+    onHistoryClick: () -> Unit = {},
+    onFavoriteClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -186,7 +187,7 @@ fun PersonalScreen(
                             icon = Icons.Default.FavoriteBorder,
                             title = "Sách yêu thích",
                             subtitle = "Danh sách sách đã lưu",
-                            onClick = {}
+                            onClick = onFavoriteClick
                         )
                         HorizontalDivider(color = Color(0xFFF1F3F4), thickness = 1.dp)
                         SettingMenuItem(

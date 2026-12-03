@@ -27,7 +27,13 @@ import com.example.library_management.ui.components.*
 import com.example.library_management.ui.screen.HistoryScreen
 import com.example.library_management.ui.screen.PersonalScreen
 import com.example.library_management.ui.screen.SearchScreen
+import com.example.library_management.ui.screen.FavoriteScreen
 import com.example.library_management.ui.theme.LibraryManagementTheme
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.library_management.LibraryManagementApplication
+import com.example.library_management.ui.viewmodel.BookViewModel
+import com.example.library_management.data.local.entity.FavoriteEntity
+import com.example.library_management.ui.viewmodel.FavoriteViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,23 +45,28 @@ class MainActivity : ComponentActivity() {
                 // Quản lý trạng thái tab hiện tại của BottomNavigation
                 var selectedTab by remember { mutableStateOf(0) }
 
+                var showFavoriteScreen by remember {
+                    mutableStateOf(false)
+                }
+
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     bottomBar = {
-                        Column {
-                            // ReadingBar chỉ hiển thị ở màn hình Trang chủ (tab 0)
-                            if (selectedTab == 0) {
-                                ReadingBar(
-                                    bookTitle = "Clean Code",
-                                    progress = "68%",
-                                    onClick = { /* Xử lý tiếp tục đọc */ }
+                        if (!showFavoriteScreen) {
+                            Column {
+                                if (selectedTab == 0) {
+                                    ReadingBar(
+                                        bookTitle = "Clean Code",
+                                        progress = "68%",
+                                        onClick = { /* Xử lý tiếp tục đọc */ }
+                                    )
+                                }
+
+                                AppBottomNavigation(
+                                    selectedTab = selectedTab,
+                                    onTabSelected = { selectedTab = it }
                                 )
                             }
-                            // BottomNavigation điều hướng 4 tab
-                            AppBottomNavigation(
-                                selectedTab = selectedTab,
-                                onTabSelected = { selectedTab = it }
-                            )
                         }
                     }
                 ) { innerPadding ->
@@ -64,10 +75,26 @@ class MainActivity : ComponentActivity() {
                         0 -> HomeScreen(modifier = Modifier.padding(innerPadding))
                         1 -> SearchScreen(modifier = Modifier.padding(innerPadding))
                         2 -> HistoryScreen(modifier = Modifier.padding(innerPadding))
-                        3 -> PersonalScreen(
-                            onHistoryClick = { selectedTab = 2 }, // Kết nối điều hướng sang tab Lịch sử
-                            modifier = Modifier.padding(innerPadding)
-                        )
+                        3 -> {
+                            if (showFavoriteScreen) {
+                                FavoriteScreen(
+                                    onBackClick = {
+                                        showFavoriteScreen = false
+                                    },
+                                    modifier = Modifier.padding(innerPadding)
+                                )
+                            } else {
+                                PersonalScreen(
+                                    onHistoryClick = {
+                                        selectedTab = 2
+                                    },
+                                    onFavoriteClick = {
+                                        showFavoriteScreen = true
+                                    },
+                                    modifier = Modifier.padding(innerPadding)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -77,18 +104,50 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier) {
+
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    val bookViewModel: BookViewModel = viewModel(
+        factory = (context.applicationContext as LibraryManagementApplication)
+            .appContainer.bookViewModelFactory
+    )
+
+    val bookUiState by bookViewModel.uiState.collectAsState()
+
+    val favoriteViewModel: FavoriteViewModel = viewModel(
+        factory = (context.applicationContext as LibraryManagementApplication)
+            .appContainer.favoriteViewModelFactory
+    )
+
+    val favoriteUiState by favoriteViewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        favoriteViewModel.loadFavorites("SV001")
+    }
+
     var searchText by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Tất cả") }
     var selectedBook by remember { mutableStateOf<Book?>(null) }
 
-    val categories = listOf("Tất cả", "Lập trình", "Java", "Kotlin", "Thuật toán")
+    val categories = listOf("Tất cả") +
+            bookUiState.allBooks
+                .map { it.category }
+                .distinct()
+                .sorted()
 
-    val filteredBooks = sampleBooks.filter { book ->
+    LaunchedEffect(categories) {
+        if (selectedCategory !in categories) {
+            selectedCategory = "Tất cả"
+        }
+    }
+
+    val filteredBooks = bookUiState.allBooks.filter { book ->
         val matchesSearch = book.title.contains(searchText, ignoreCase = true) ||
                 book.author.contains(searchText, ignoreCase = true) ||
                 book.category.contains(searchText, ignoreCase = true)
 
-        val matchesCategory = selectedCategory == "Tất cả" || book.category.equals(selectedCategory, ignoreCase = true)
+        val matchesCategory = selectedCategory == "Tất cả" ||
+                book.category.equals(selectedCategory, ignoreCase = true)
 
         matchesSearch && matchesCategory
     }
@@ -101,13 +160,41 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
         item { HomeHeader() }
+
         item {
             SearchBarComponent(
                 searchText = searchText,
                 onSearchTextChanged = { searchText = it }
             )
         }
+
         item { HomeBanner() }
+
+        if (bookUiState.isLoading) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        color = Color(0xFF006C45)
+                    )
+                }
+            }
+        }
+
+        bookUiState.errorMessage?.let { message ->
+            item {
+                Text(
+                    text = message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            }
+        }
         item {
             CategorySection(
                 categories = categories,
@@ -160,7 +247,38 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    BookDetailDialog(book = selectedBook, onDismiss = { selectedBook = null })
+    BookDetailDialog(
+        book = selectedBook,
+        onDismiss = { selectedBook = null },
+        isFavorite = selectedBook?.let { book ->
+            favoriteUiState.favorites.any { it.bookId == book.id }
+        } ?: false,
+        isFavoriteLoading = favoriteUiState.isLoading,
+        favoriteMessage = favoriteUiState.successMessage
+            ?: favoriteUiState.errorMessage,
+        onToggleFavorite = {
+            selectedBook?.let { book ->
+                val isCurrentlyFavorite = favoriteUiState.favorites.any {
+                    it.bookId == book.id
+                }
+
+                if (isCurrentlyFavorite) {
+                    favoriteViewModel.removeFavorite(
+                        studentId = "SV001",
+                        bookId = book.id
+                    )
+                } else {
+                    favoriteViewModel.addFavorite(
+                        FavoriteEntity(
+                            studentId = "SV001",
+                            bookId = book.id,
+                            addedAt = System.currentTimeMillis()
+                        )
+                    )
+                }
+            }
+        }
+    )
 }
 
 @Composable
