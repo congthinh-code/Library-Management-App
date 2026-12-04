@@ -15,7 +15,10 @@ fun BookDetailDialog(
     isFavorite: Boolean = false,
     isFavoriteLoading: Boolean = false,
     favoriteMessage: String? = null,
-    onToggleFavorite: () -> Unit = {}
+    onToggleFavorite: () -> Unit = {},
+    isBorrowLoading: Boolean = false,
+    borrowMessage: String? = null,
+    onBorrow: () -> Unit = {}
 ) {
     if (book != null) {
         AlertDialog(
@@ -42,6 +45,37 @@ fun BookDetailDialog(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
+                    // Nút mượn sách
+                    Button(
+                        onClick = onBorrow,
+                        enabled = book.quantity > 0 && !isBorrowLoading,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (isBorrowLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                text = if (book.quantity > 0) {
+                                    "Mượn sách"
+                                } else {
+                                    "Đã hết sách"
+                                }
+                            )
+                        }
+                    }
+
+                    borrowMessage?.let { message ->
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+
+                    // Nút yêu thích
                     OutlinedButton(
                         onClick = onToggleFavorite,
                         enabled = !isFavoriteLoading,

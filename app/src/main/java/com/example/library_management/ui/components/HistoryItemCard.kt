@@ -27,7 +27,8 @@ fun HistoryItemCard(
     history: BorrowHistory,
     bookTitle: String = "Sách không xác định",
     bookAuthor: String = "Tác giả không rõ",
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onReturnBook: (() -> Unit)? = null
 ) {
 
     val (statusText, statusBgColor, statusTextColor, statusIcon) = when (history.status) {
@@ -218,6 +219,29 @@ fun HistoryItemCard(
                             }
                         }
                     }
+                }
+            }
+            if (
+                onReturnBook != null &&
+                (history.status == BorrowStatus.BORROWING ||
+                        history.status == BorrowStatus.OVERDUE)
+            ) {
+                Button(
+                    onClick = onReturnBook,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF006C45)
+                    ),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null
+                    )
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Text("Trả sách")
                 }
             }
         }

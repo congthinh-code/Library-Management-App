@@ -218,6 +218,97 @@ class BorrowRecordViewModel(
     }
 
     /**
+     * Thực hiện mượn sách thông qua Repository.
+     * Tải lại danh sách phiếu mượn sau khi thành công.
+     */
+    fun borrowBook(record: BorrowRecordEntity) {
+        viewModelScope.launch {
+            _uiState.update { currentState ->
+                currentState.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    successMessage = null
+                )
+            }
+
+            try {
+                val insertedId = borrowRecordRepository.borrowBook(record)
+
+                val updatedRecords = borrowRecordRepository.getAllBorrowRecords()
+
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        borrowRecords = updatedRecords,
+                        isLoading = false,
+                        errorMessage = null,
+                        successMessage = "Mượn sách thành công."
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        isLoading = false,
+                        errorMessage = e.localizedMessage ?: "Không thể thực hiện mượn sách."
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Thực hiện trả sách thông qua Repository.
+     * Tải lại danh sách phiếu mượn sau khi trả thành công.
+     */
+    fun returnBook(recordId: Int) {
+        viewModelScope.launch {
+            _uiState.update { currentState ->
+                currentState.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    successMessage = null
+                )
+            }
+
+            try {
+                val isReturned = borrowRecordRepository.returnBook(recordId)
+
+                if (isReturned) {
+                    val updatedRecords =
+                        borrowRecordRepository.getAllBorrowRecords()
+
+                    _uiState.update { currentState ->
+                        currentState.copy(
+                            borrowRecords = updatedRecords,
+                            isLoading = false,
+                            errorMessage = null,
+                            successMessage = "Trả sách thành công."
+                        )
+                    }
+                } else {
+                    _uiState.update { currentState ->
+                        currentState.copy(
+                            isLoading = false,
+                            errorMessage = "Không tìm thấy phiếu mượn hoặc sách đã được trả."
+                        )
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        isLoading = false,
+                        errorMessage = e.localizedMessage
+                            ?: "Không thể thực hiện trả sách."
+                    )
+                }
+            }
+        }
+    }
+
+    /**
      * Cập nhật phiếu mượn qua Repository, tải lại danh sách và cập nhật selectedRecord
      * nếu phiếu đang được chỉnh sửa chính là selectedRecord.
      */

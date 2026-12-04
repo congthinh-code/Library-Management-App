@@ -1,2 +1,249 @@
+
 package com.example.library_management.ui.screen
 
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.platform.LocalContext
+import com.example.library_management.LibraryManagementApplication
+import com.example.library_management.data.model.Book
+import com.example.library_management.data.local.entity.FavoriteEntity
+import com.example.library_management.ui.components.*
+import com.example.library_management.ui.viewmodel.BookViewModel
+import com.example.library_management.ui.viewmodel.FavoriteViewModel
+import com.example.library_management.ui.viewmodel.BorrowRecordViewModel
+import com.example.library_management.data.local.entity.BorrowRecordEntity
+import com.example.library_management.data.model.BorrowStatus
+import java.util.Calendar
+
+@Composable
+fun HomeScreen(modifier: Modifier = Modifier) {
+
+    val context = LocalContext.current
+
+    val appContainer =
+        (context.applicationContext as LibraryManagementApplication).appContainer
+
+    val bookViewModel: BookViewModel = viewModel(
+        factory = appContainer.bookViewModelFactory
+    )
+
+    val bookUiState by bookViewModel.uiState.collectAsState()
+
+    val favoriteViewModel: FavoriteViewModel = viewModel(
+        factory = appContainer.favoriteViewModelFactory
+    )
+
+    val favoriteUiState by favoriteViewModel.uiState.collectAsState()
+
+    val borrowRecordViewModel: BorrowRecordViewModel = viewModel(
+        factory = appContainer.borrowRecordViewModelFactory
+    )
+
+    val borrowUiState by borrowRecordViewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        favoriteViewModel.loadFavorites("SV001")
+    }
+
+    var searchText by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("Tất cả") }
+    var selectedBook by remember { mutableStateOf<Book?>(null) }
+
+    LaunchedEffect(borrowUiState.successMessage) {
+        if (borrowUiState.successMessage == "Mượn sách thành công.") {
+            bookViewModel.refreshBooks()
+            selectedBook = null
+        }
+    }
+
+    val categories = listOf("Tất cả") +
+            bookUiState.allBooks
+                .map { it.category }
+                .distinct()
+                .sorted()
+
+    LaunchedEffect(categories) {
+        if (selectedCategory !in categories) {
+            selectedCategory = "Tất cả"
+        }
+    }
+
+    val filteredBooks = bookUiState.allBooks.filter { book ->
+        val matchesSearch =
+            book.title.contains(searchText, ignoreCase = true) ||
+                    book.author.contains(searchText, ignoreCase = true) ||
+                    book.category.contains(searchText, ignoreCase = true)
+
+        val matchesCategory = selectedCategory == "Tất cả" ||
+                book.category.equals(selectedCategory, ignoreCase = true)
+
+        matchesSearch && matchesCategory
+    }
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(vertical = 16.dp)
+    ) {
+        item { HomeHeader() }
+
+        item {
+            SearchBarComponent(
+                searchText = searchText,
+                onSearchTextChanged = { searchText = it }
+            )
+        }
+
+        item { HomeBanner() }
+
+        if (bookUiState.isLoading) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        color = Color(0xFF006C45)
+                    )
+                }
+            }
+        }
+
+        bookUiState.errorMessage?.let { message ->
+            item {
+                Text(
+                    text = message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            }
+        }
+
+        item {
+            CategorySection(
+                categories = categories,
+                selectedCategory = selectedCategory,
+                onCategorySelected = { selectedCategory = it }
+            )
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Sách nổi bật (${filteredBooks.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                )
+
+                Text(
+                    text = "Xem tất cả >",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF006C45),
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
+                )
+            }
+        }
+
+        item {
+            val chunkedBooks = filteredBooks.chunked(2)
+
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                chunkedBooks.forEach { rowBooks ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        rowBooks.forEach { book ->
+                            Box(modifier = Modifier.weight(1f)) {
+                                BookCard(
+                                    book = book,
+                                    onClick = { selectedBook = book }
+                                )
+                            }
+                        }
+
+                        if (rowBooks.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    BookDetailDialog(
+        book = selectedBook,
+        onDismiss = { selectedBook = null },
+        isFavorite = selectedBook?.let { book ->
+            favoriteUiState.favorites.any { it.bookId == book.id }
+        } ?: false,
+        isFavoriteLoading = favoriteUiState.isLoading,
+        favoriteMessage = favoriteUiState.successMessage
+            ?: favoriteUiState.errorMessage,
+        onToggleFavorite = {
+            selectedBook?.let { book ->
+                val isCurrentlyFavorite =
+                    favoriteUiState.favorites.any { it.bookId == book.id }
+
+                if (isCurrentlyFavorite) {
+                    favoriteViewModel.removeFavorite(
+                        studentId = "SV001",
+                        bookId = book.id
+                    )
+                } else {
+                    favoriteViewModel.addFavorite(
+                        FavoriteEntity(
+                            studentId = "SV001",
+                            bookId = book.id,
+                            addedAt = System.currentTimeMillis()
+                        )
+                    )
+                }
+            }
+        },
+        isBorrowLoading = borrowUiState.isLoading,
+        borrowMessage = borrowUiState.successMessage
+            ?: borrowUiState.errorMessage,
+        onBorrow = {
+            selectedBook?.let { book ->
+                val borrowDate = Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+
+                val dueDate = borrowDate.clone() as Calendar
+                dueDate.add(Calendar.DAY_OF_YEAR, 14)
+
+                val record = BorrowRecordEntity(
+                    studentId = "SV001",
+                    bookId = book.id,
+                    borrowDate = borrowDate.timeInMillis,
+                    dueDate = dueDate.timeInMillis,
+                    returnDate = null,
+                    status = BorrowStatus.BORROWING
+                )
+
+                borrowRecordViewModel.borrowBook(record)
+            }
+        },
+    )
+}

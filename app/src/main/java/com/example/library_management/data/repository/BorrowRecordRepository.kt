@@ -1,15 +1,20 @@
 package com.example.library_management.data.repository
 
+import androidx.room.withTransaction
 import com.example.library_management.data.local.dao.BorrowRecordDao
 import com.example.library_management.data.local.entity.BorrowRecordEntity
 import com.example.library_management.data.model.BorrowStatus
+import com.example.library_management.data.local.dao.BookDao
+import com.example.library_management.data.local.database.LibraryDatabase
 
 /**
  * Repository trung gian cho dữ liệu lịch sử mượn/trả sách,
  * kết nối BorrowRecordDao với tầng ViewModel / UI.
  */
 class BorrowRecordRepository(
-    private val borrowRecordDao: BorrowRecordDao
+    private val borrowRecordDao: BorrowRecordDao,
+    private val bookDao: BookDao,
+    private val database: LibraryDatabase
 ) {
 
     /**
@@ -104,5 +109,78 @@ class BorrowRecordRepository(
         }
 
         return record.copy(studentId = trimmedStudentId)
+    }
+
+    /**
+     * Thực hiện mượn sách.
+     *
+     * Hai thao tác giảm số lượng sách và thêm lịch sử mượn
+     * được thực hiện trong cùng một transaction.
+     */
+    suspend fun borrowBook(record: BorrowRecordEntity): Long {
+        val normalizedRecord = validateAndNormalizeRecord(record)
+
+        require(normalizedRecord.status == BorrowStatus.BORROWING) {
+            "Trạng thái của bản ghi mượn phải là BORROWING."
+        }
+
+        require(normalizedRecord.returnDate == null) {
+            "Bản ghi mượn mới không được có ngày trả thực tế."
+        }
+
+        return database.withTransaction {
+            val updatedRows = bookDao.decreaseAvailableQuantity(
+                normalizedRecord.bookId
+            )
+
+            check(updatedRows > 0) {
+                "Sách không tồn tại hoặc đã hết số lượng khả dụng."
+            }
+
+            borrowRecordDao.insertBorrowRecord(normalizedRecord)
+        }
+    }
+
+    /**
+     * Thực hiện trả sách.
+     *
+     * Cập nhật trạng thái và ngày trả,
+     * đồng thời tăng số lượng sách khả dụng trong cùng transaction.
+     */
+    suspend fun returnBook(recordId: Int): Boolean {
+        require(recordId > 0) {
+            "Mã bản ghi mượn không hợp lệ."
+        }
+
+        return database.withTransaction {
+            val record = borrowRecordDao.getBorrowRecordById(recordId)
+                ?: return@withTransaction false
+
+            // Không cho phép trả lại sách đã trả.
+            if (record.returnDate != null ||
+                record.status == BorrowStatus.RETURNED
+            ) {
+                return@withTransaction false
+            }
+
+            val returnedRecord = record.copy(
+                returnDate = System.currentTimeMillis(),
+                status = BorrowStatus.RETURNED
+            )
+
+            val updatedRows = borrowRecordDao.updateBorrowRecord(returnedRecord)
+
+            if (updatedRows == 0) {
+                return@withTransaction false
+            }
+
+            val increasedRows = bookDao.increaseAvailableQuantity(record.bookId)
+
+            check(increasedRows > 0) {
+                "Không thể cập nhật số lượng sách khả dụng."
+            }
+
+            true
+        }
     }
 }

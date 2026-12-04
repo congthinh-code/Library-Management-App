@@ -75,6 +75,19 @@ interface BookDao {
     @Query("UPDATE books SET availableQuantity = :newQuantity WHERE bookId = :bookId AND :newQuantity >= 0 AND :newQuantity <= totalQuantity")
     suspend fun updateAvailableQuantity(bookId: Int, newQuantity: Int): Int
 
+    /**
+     * Giảm số lượng sách khả dụng đi 1 khi vẫn còn sách.
+     * Tránh cho số lượng khả dụng bị âm.
+     * Trả về 1 nếu cập nhật thành công, 0 nếu không thể cập nhật.
+     */
+    @Query("""
+    UPDATE books
+    SET availableQuantity = availableQuantity - 1
+    WHERE bookId = :bookId
+    AND availableQuantity > 0
+""")
+    suspend fun decreaseAvailableQuantity(bookId: Int): Int
+
     // --- Truy vấn SQL INNER JOIN trả về BookWithCategoryName ---
 
     /**
@@ -159,4 +172,16 @@ interface BookDao {
         """
     )
     suspend fun searchBooksWithCategoryName(keyword: String): List<BookWithCategoryName>
+
+    /**
+     * Tăng số lượng sách khả dụng đi 1 khi chưa đạt tổng số lượng.
+     * Trả về 1 nếu cập nhật thành công, 0 nếu không thể cập nhật.
+     */
+    @Query("""
+    UPDATE books
+    SET availableQuantity = availableQuantity + 1
+    WHERE bookId = :bookId
+    AND availableQuantity < totalQuantity
+""")
+    suspend fun increaseAvailableQuantity(bookId: Int): Int
 }

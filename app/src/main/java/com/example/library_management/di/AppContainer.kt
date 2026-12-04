@@ -43,7 +43,11 @@ class AppContainer(context: Context) {
     }
 
     val borrowRecordRepository: BorrowRecordRepository by lazy {
-        BorrowRecordRepository(database.borrowRecordDao())
+        BorrowRecordRepository(
+            borrowRecordDao = database.borrowRecordDao(),
+            bookDao = database.bookDao(),
+            database = database
+        )
     }
 
     val favoriteRepository: FavoriteRepository by lazy {

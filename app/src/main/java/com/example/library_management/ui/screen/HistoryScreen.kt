@@ -26,6 +26,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import com.example.library_management.data.model.BorrowStatus
 import com.example.library_management.data.model.BorrowHistory
 import com.example.library_management.ui.components.HistoryItemCard
@@ -55,6 +57,10 @@ fun HistoryScreen(
 
     val borrowRecordUiState by borrowRecordViewModel.uiState.collectAsState()
     val bookUiState by bookViewModel.uiState.collectAsState()
+
+    LaunchedEffect(borrowRecordUiState.borrowRecords) {
+        bookViewModel.refreshBooks()
+    }
 
     var selectedFilter by remember {
         mutableStateOf("Tất cả")
@@ -94,6 +100,10 @@ fun HistoryScreen(
             "Quá hạn" -> history.status == BorrowStatus.OVERDUE
             else -> true
         }
+    }
+
+    var recordToReturn by remember {
+        mutableStateOf<Int?>(null)
     }
 
     Box(
@@ -256,7 +266,13 @@ fun HistoryScreen(
                 HistoryItemCard(
                     history = history,
                     bookTitle = book?.title ?: "Sách không xác định",
-                    bookAuthor = book?.author ?: "Tác giả không rõ"
+                    bookAuthor = book?.author ?: "Tác giả không rõ",
+                    onReturnBook = if (
+                        history.status == BorrowStatus.BORROWING ||
+                        history.status == BorrowStatus.OVERDUE
+                    ) {
+                        { recordToReturn = history.id }
+                    } else null
                 )
             }
 
@@ -278,5 +294,37 @@ fun HistoryScreen(
                 }
             }
         }
+    }
+    recordToReturn?.let { recordId ->
+        AlertDialog(
+            onDismissRequest = {
+                recordToReturn = null
+            },
+            title = {
+                Text("Xác nhận trả sách")
+            },
+            text = {
+                Text("Bạn có chắc chắn muốn trả cuốn sách này không?")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        borrowRecordViewModel.returnBook(recordId)
+                        recordToReturn = null
+                    }
+                ) {
+                    Text("Xác nhận")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        recordToReturn = null
+                    }
+                ) {
+                    Text("Hủy")
+                }
+            }
+        )
     }
 }
