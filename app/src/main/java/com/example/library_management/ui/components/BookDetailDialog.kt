@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import com.example.library_management.data.model.Book
 
 @Composable
@@ -17,7 +18,6 @@ fun BookDetailDialog(
     favoriteMessage: String? = null,
     onToggleFavorite: () -> Unit = {},
     isBorrowLoading: Boolean = false,
-    borrowMessage: String? = null,
     onBorrow: () -> Unit = {}
 ) {
     if (book != null) {
@@ -65,14 +65,6 @@ fun BookDetailDialog(
                                 }
                             )
                         }
-                    }
-
-                    borrowMessage?.let { message ->
-                        Text(
-                            text = message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
                     }
 
                     // Nút yêu thích

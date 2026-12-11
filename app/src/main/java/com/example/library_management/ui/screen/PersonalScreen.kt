@@ -26,6 +26,7 @@ import com.example.library_management.ui.components.*
 fun PersonalScreen(
     onHistoryClick: () -> Unit = {},
     onFavoriteClick: () -> Unit = {},
+    onAdminClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -202,6 +203,14 @@ fun PersonalScreen(
                             title = "Trợ giúp và hỗ trợ",
                             subtitle = "Câu hỏi thường gặp và liên hệ",
                             onClick = {}
+                        )
+                        HorizontalDivider(color = Color(0xFFF1F3F4), thickness = 1.dp)
+
+                        SettingMenuItem(
+                            icon = Icons.Default.AdminPanelSettings,
+                            title = "Quản trị thư viện",
+                            subtitle = "Quản lý sách và dữ liệu thư viện",
+                            onClick = onAdminClick
                         )
                     }
                 }

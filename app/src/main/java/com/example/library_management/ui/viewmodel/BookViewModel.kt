@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.library_management.data.model.Book
 import com.example.library_management.data.repository.BookRepository
+import com.example.library_management.data.local.entity.BookEntity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,10 +18,12 @@ import kotlinx.coroutines.launch
 data class BookUiState(
     val allBooks: List<Book> = emptyList(),
     val books: List<Book> = emptyList(),
+    val bookEntities: List<BookEntity> = emptyList(),
     val searchQuery: String = "",
     val selectedCategory: String? = null,
     val isLoading: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val successMessage: String? = null
 )
 
 class BookViewModel(
@@ -50,6 +53,7 @@ class BookViewModel(
 
             try {
                 val loadedBooks = bookRepository.getAllBooks()
+                val loadedBookEntities = bookRepository.getAllBookEntities()
                 _uiState.update { currentState ->
                     val filteredBooks = filterBooks(
                         sourceBooks = loadedBooks,
@@ -59,6 +63,7 @@ class BookViewModel(
                     currentState.copy(
                         allBooks = loadedBooks,
                         books = filteredBooks,
+                        bookEntities = loadedBookEntities,
                         isLoading = false,
                         errorMessage = null
                     )
@@ -117,6 +122,117 @@ class BookViewModel(
      */
     fun refreshBooks() {
         loadBooks()
+    }
+
+    /**
+     * Thêm sách mới.
+     */
+    fun insertBook(book: BookEntity) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isLoading = true, errorMessage = null, successMessage = null)
+            }
+
+            try {
+                val result = bookRepository.insertBook(book)
+
+                if (result == -1L) {
+                    throw IllegalStateException("Không thể thêm sách. ID sách đã tồn tại.")
+                }
+
+                _uiState.update {
+                    it.copy(successMessage = "Thêm sách thành công.")
+                }
+
+                loadBooks()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = e.localizedMessage ?: "Không thể thêm sách."
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Cập nhật thông tin sách.
+     */
+    fun updateBook(book: BookEntity) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isLoading = true, errorMessage = null, successMessage = null)
+            }
+
+            try {
+                val result = bookRepository.updateBook(book)
+
+                if (result == 0) {
+                    throw IllegalStateException("Không tìm thấy sách cần cập nhật.")
+                }
+
+                _uiState.update {
+                    it.copy(successMessage = "Cập nhật sách thành công.")
+                }
+
+                loadBooks()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = e.localizedMessage ?: "Không thể cập nhật sách."
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Xóa sách theo ID.
+     */
+    fun deleteBook(bookId: Int) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isLoading = true, errorMessage = null, successMessage = null)
+            }
+
+            try {
+                val result = bookRepository.deleteBook(bookId)
+
+                if (result == 0) {
+                    throw IllegalStateException("Không tìm thấy sách cần xóa.")
+                }
+
+                _uiState.update {
+                    it.copy(successMessage = "Xóa sách thành công.")
+                }
+
+                loadBooks()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = e.localizedMessage ?: "Không thể xóa sách."
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Xóa thông báo thành công.
+     */
+    fun clearSuccessMessage() {
+        _uiState.update {
+            it.copy(successMessage = null)
+        }
     }
 
     /**

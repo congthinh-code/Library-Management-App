@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.platform.LocalContext
 import com.example.library_management.LibraryManagementApplication
@@ -56,10 +57,31 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     var selectedCategory by remember { mutableStateOf("Tất cả") }
     var selectedBook by remember { mutableStateOf<Book?>(null) }
 
-    LaunchedEffect(borrowUiState.successMessage) {
-        if (borrowUiState.successMessage == "Mượn sách thành công.") {
-            bookViewModel.refreshBooks()
-            selectedBook = null
+    LaunchedEffect(borrowUiState.borrowActionResult) {
+        when (borrowUiState.borrowActionResult) {
+            true -> {
+                Toast.makeText(
+                    context,
+                    "Mượn sách thành công!",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+                bookViewModel.refreshBooks()
+                selectedBook = null
+                borrowRecordViewModel.clearBorrowActionResult()
+            }
+
+            false -> {
+                Toast.makeText(
+                    context,
+                    "Mượn sách thất bại!",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+                borrowRecordViewModel.clearBorrowActionResult()
+            }
+
+            null -> Unit
         }
     }
 
@@ -219,8 +241,6 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             }
         },
         isBorrowLoading = borrowUiState.isLoading,
-        borrowMessage = borrowUiState.successMessage
-            ?: borrowUiState.errorMessage,
         onBorrow = {
             selectedBook?.let { book ->
                 val borrowDate = Calendar.getInstance().apply {

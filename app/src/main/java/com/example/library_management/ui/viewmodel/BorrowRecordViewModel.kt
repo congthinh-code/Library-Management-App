@@ -20,7 +20,8 @@ data class BorrowRecordUiState(
     val selectedRecord: BorrowRecordEntity? = null,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
-    val successMessage: String? = null
+    val successMessage: String? = null,
+    val borrowActionResult: Boolean? = null
 )
 
 class BorrowRecordViewModel(
@@ -227,30 +228,40 @@ class BorrowRecordViewModel(
                 currentState.copy(
                     isLoading = true,
                     errorMessage = null,
-                    successMessage = null
+                    successMessage = null,
+                    borrowActionResult = null
                 )
             }
 
             try {
-                val insertedId = borrowRecordRepository.borrowBook(record)
-
-                val updatedRecords = borrowRecordRepository.getAllBorrowRecords()
+                borrowRecordRepository.borrowBook(record)
 
                 _uiState.update { currentState ->
                     currentState.copy(
-                        borrowRecords = updatedRecords,
                         isLoading = false,
+                        successMessage = "Mượn sách thành công.",
                         errorMessage = null,
-                        successMessage = "Mượn sách thành công."
+                        borrowActionResult = true
                     )
                 }
+
+                val updatedRecords =
+                    borrowRecordRepository.getAllBorrowRecords()
+
+                _uiState.update { currentState ->
+                    currentState.copy(borrowRecords = updatedRecords)
+                }
+
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _uiState.update { currentState ->
                     currentState.copy(
                         isLoading = false,
-                        errorMessage = e.localizedMessage ?: "Không thể thực hiện mượn sách."
+                        errorMessage = e.localizedMessage
+                            ?: "Không thể thực hiện mượn sách.",
+                        successMessage = null,
+                        borrowActionResult = false
                     )
                 }
             }
@@ -411,6 +422,12 @@ class BorrowRecordViewModel(
     fun clearMessage() {
         _uiState.update { currentState ->
             currentState.copy(successMessage = null)
+        }
+    }
+
+    fun clearBorrowActionResult() {
+        _uiState.update { currentState ->
+            currentState.copy(borrowActionResult = null)
         }
     }
 }

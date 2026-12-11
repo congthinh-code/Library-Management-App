@@ -31,16 +31,26 @@ import com.example.library_management.ui.theme.LibraryManagementTheme
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.library_management.LibraryManagementApplication
 import com.example.library_management.ui.screen.HomeScreen
+import com.example.library_management.ui.screen.AdminBookScreen
+import com.example.library_management.ui.screen.AdminCategoryScreen
+import com.example.library_management.ui.screen.AdminUserScreen
+import com.example.library_management.ui.viewmodel.UserViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val appContainer = (application as LibraryManagementApplication).appContainer
 
         setContent {
             LibraryManagementTheme {
+                val userViewModel: UserViewModel = viewModel(
+                    factory = appContainer.userViewModelFactory
+                )
                 // Quản lý trạng thái tab hiện tại của BottomNavigation
                 var selectedTab by remember { mutableStateOf(0) }
+                var showAdminScreen by remember { mutableStateOf(false) }
+                var selectedAdminTab by remember { mutableIntStateOf(0) }
 
                 var showFavoriteScreen by remember {
                     mutableStateOf(false)
@@ -49,7 +59,7 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     bottomBar = {
-                        if (!showFavoriteScreen) {
+                        if (!showFavoriteScreen && !showAdminScreen) {
                             Column {
                                 if (selectedTab == 0) {
                                     ReadingBar(
@@ -68,31 +78,110 @@ class MainActivity : ComponentActivity() {
                     }
                 ) { innerPadding ->
                     // Điều hướng nội dung màn hình dựa trên tab đang chọn
-                    when (selectedTab) {
-                        0 -> HomeScreen(modifier = Modifier.padding(innerPadding))
-                        1 -> SearchScreen(modifier = Modifier.padding(innerPadding))
-                        2 -> HistoryScreen(modifier = Modifier.padding(innerPadding))
-                        3 -> {
-                            if (showFavoriteScreen) {
-                                FavoriteScreen(
-                                    onBackClick = {
-                                        showFavoriteScreen = false
+
+                    if (showAdminScreen) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    showAdminScreen = false
+                                }
+                            ) {
+                                Text("← Quay lại")
+                            }
+
+                            TabRow(
+                                selectedTabIndex = selectedAdminTab,
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.primary
+                            ) {
+                                Tab(
+                                    selected = selectedAdminTab == 0,
+                                    onClick = {
+                                        selectedAdminTab = 0
                                     },
-                                    modifier = Modifier.padding(innerPadding)
+                                    text = {
+                                        Text("Quản lý sách")
+                                    }
                                 )
-                            } else {
-                                PersonalScreen(
-                                    onHistoryClick = {
-                                        selectedTab = 2
+
+                                Tab(
+                                    selected = selectedAdminTab == 1,
+                                    onClick = {
+                                        selectedAdminTab = 1
                                     },
-                                    onFavoriteClick = {
-                                        showFavoriteScreen = true
+                                    text = {
+                                        Text("Quản lý thể loại")
+                                    }
+                                )
+                                Tab(
+                                    selected = selectedAdminTab == 2,
+                                    onClick = {
+                                        selectedAdminTab = 2
                                     },
-                                    modifier = Modifier.padding(innerPadding)
+                                    text = {
+                                        Text("Quản lý sinh viên")
+                                    }
+                                )
+                            }
+
+                            when (selectedAdminTab) {
+                                0 -> AdminBookScreen(
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                1 -> AdminCategoryScreen(
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                2 -> AdminUserScreen(
+                                    userViewModel = userViewModel
                                 )
                             }
                         }
+                    } else {
+                        when (selectedTab) {
+                            0 -> HomeScreen(
+                                modifier = Modifier.padding(innerPadding)
+                            )
+
+                            1 -> SearchScreen(
+                                modifier = Modifier.padding(innerPadding)
+                            )
+
+                            2 -> HistoryScreen(
+                                modifier = Modifier.padding(innerPadding)
+                            )
+
+                            3 -> {
+                                if (showFavoriteScreen) {
+                                    FavoriteScreen(
+                                        onBackClick = {
+                                            showFavoriteScreen = false
+                                        },
+                                        modifier = Modifier.padding(innerPadding)
+                                    )
+                                } else {
+                                    PersonalScreen(
+                                        onHistoryClick = {
+                                            selectedTab = 2
+                                        },
+                                        onFavoriteClick = {
+                                            showFavoriteScreen = true
+                                        },
+                                        onAdminClick = {
+                                            showAdminScreen = true
+                                        },
+                                        modifier = Modifier.padding(innerPadding)
+                                    )
+                                }
+                            }
+                        }
                     }
+
                 }
             }
         }
