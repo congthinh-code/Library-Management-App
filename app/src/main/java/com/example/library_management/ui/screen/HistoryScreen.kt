@@ -40,6 +40,7 @@ import java.util.Locale
 
 @Composable
 fun HistoryScreen(
+    studentId: String,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -68,9 +69,9 @@ fun HistoryScreen(
 
     val filters = listOf("Tất cả", "Đang mượn", "Đã trả", "Quá hạn")
 
-    // Chỉ lấy lịch sử của sinh viên đang đăng nhập (hiện dùng SV001)
+    // Chỉ lấy lịch sử của sinh viên đang đăng nhập
     val studentBorrowRecords = borrowRecordUiState.borrowRecords.filter {
-        it.studentId == "SV001"
+        it.studentId == studentId
     }
 
     // Chuyển đổi timestamp thành ngày/tháng/năm

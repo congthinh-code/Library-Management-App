@@ -20,15 +20,40 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.library_management.ui.components.*
+import com.example.library_management.LibraryManagementApplication
+import com.example.library_management.ui.viewmodel.UserViewModel
 
 @Composable
 fun PersonalScreen(
+    studentId: String,
     onHistoryClick: () -> Unit = {},
     onFavoriteClick: () -> Unit = {},
-    onAdminClick: () -> Unit = {},
+    onLogoutClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+
+    val appContainer =
+        (context.applicationContext as LibraryManagementApplication).appContainer
+
+    val userViewModel: UserViewModel = viewModel(
+        factory = appContainer.userViewModelFactory
+    )
+
+    val userUiState by userViewModel.uiState.collectAsState()
+
+    LaunchedEffect(studentId) {
+        userViewModel.getUserById(studentId)
+    }
+
+    val currentUser = userUiState.selectedUser
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -131,9 +156,9 @@ fun PersonalScreen(
             // 3. Thẻ thông tin cá nhân
             item {
                 ProfileHeaderCard(
-                    name = "Nguyễn Văn A",
-                    email = "user@gmail.com",
-                    memberId = "TV-2026-889",
+                    name = currentUser?.fullName ?: "Đang tải thông tin...",
+                    email = currentUser?.email ?: "",
+                    memberId = currentUser?.studentId ?: studentId,
                     onEditProfileClick = { }
                 )
             }
@@ -206,12 +231,12 @@ fun PersonalScreen(
                         )
                         HorizontalDivider(color = Color(0xFFF1F3F4), thickness = 1.dp)
 
-                        SettingMenuItem(
-                            icon = Icons.Default.AdminPanelSettings,
-                            title = "Quản trị thư viện",
-                            subtitle = "Quản lý sách và dữ liệu thư viện",
-                            onClick = onAdminClick
-                        )
+//                        SettingMenuItem(
+//                            icon = Icons.Default.AdminPanelSettings,
+//                            title = "Quản trị thư viện",
+//                            subtitle = "Quản lý sách và dữ liệu thư viện",
+//                            onClick = onAdminClick
+//                        )
                     }
                 }
             }
@@ -219,7 +244,7 @@ fun PersonalScreen(
             // 7. Nút Đăng xuất tài khoản
             item {
                 OutlinedButton(
-                    onClick = { },
+                    onClick = onLogoutClick,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),

@@ -38,9 +38,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.library_management.data.local.entity.UserEntity
 import com.example.library_management.ui.viewmodel.UserViewModel
+import com.example.library_management.LibraryManagementApplication
+import com.example.library_management.ui.viewmodel.AuthViewModel
 
 private val UserGreen = Color(0xFF006C45)
 
@@ -50,12 +53,30 @@ fun AdminUserScreen(
 ) {
     val uiState by userViewModel.uiState.collectAsState()
 
+    val context = LocalContext.current
+
+    val appContainer =
+        (context.applicationContext as LibraryManagementApplication).appContainer
+
+    val authViewModel: AuthViewModel = viewModel(
+        factory = appContainer.authViewModelFactory
+    )
+
+    val authUiState by authViewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        authViewModel.loadStudentAccounts()
+    }
+
     val snackbarHostState = remember { SnackbarHostState() }
 
     var searchQuery by remember { mutableStateOf("") }
     var showFormDialog by remember { mutableStateOf(false) }
     var editingUser by remember { mutableStateOf<UserEntity?>(null) }
     var deletingUser by remember { mutableStateOf<UserEntity?>(null) }
+    var selectedAccountUser by remember {
+        mutableStateOf<UserEntity?>(null)
+    }
 
     // Hiển thị thông báo thành công hoặc thất bại
     LaunchedEffect(uiState.successMessage, uiState.errorMessage) {
@@ -67,6 +88,21 @@ fun AdminUserScreen(
         uiState.errorMessage?.let {
             snackbarHostState.showSnackbar(it)
             userViewModel.clearError()
+        }
+    }
+
+    LaunchedEffect(
+        authUiState.successMessage,
+        authUiState.errorMessage
+    ) {
+        authUiState.successMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            authViewModel.clearSuccessMessage()
+        }
+
+        authUiState.errorMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            authViewModel.clearError()
         }
     }
 
@@ -195,6 +231,10 @@ fun AdminUserScreen(
 
                             UserCard(
                                 user = user,
+                                hasAccount = user.studentId in authUiState.studentAccountIds,
+                                onCreateAccount = {
+                                    selectedAccountUser = user
+                                },
                                 onEdit = {
                                     editingUser = user
                                     showFormDialog = true
@@ -227,6 +267,24 @@ fun AdminUserScreen(
 
                 showFormDialog = false
                 editingUser = null
+            }
+        )
+    }
+
+    // Dialog tạo tài khoản sinh viên
+    selectedAccountUser?.let { user ->
+        StudentAccountDialog(
+            user = user,
+            onDismiss = {
+                selectedAccountUser = null
+            },
+            onCreate = { username, password, confirmPassword ->
+                authViewModel.createStudentAccount(
+                    studentId = user.studentId,
+                    username = username,
+                    password = password,
+                    confirmPassword = confirmPassword
+                )
             }
         )
     }
@@ -275,6 +333,8 @@ fun AdminUserScreen(
 @Composable
 private fun UserCard(
     user: UserEntity,
+    hasAccount: Boolean,
+    onCreateAccount: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -305,12 +365,40 @@ private fun UserCard(
             UserInfoRow("Khoa", user.faculty)
             UserInfoRow("Lớp", user.className)
 
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (hasAccount) {
+                Text(
+                    text = "✓ Đã có tài khoản đăng nhập",
+                    color = UserGreen,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            } else {
+                Text(
+                    text = "Chưa có tài khoản đăng nhập",
+                    color = Color.Gray,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
+                if (!hasAccount) {
+                    OutlinedButton(
+                        onClick = onCreateAccount,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("Tạo tài khoản")
+                    }
+
+                    Spacer(modifier = Modifier.padding(horizontal = 2.dp))
+                }
+
                 OutlinedButton(
                     onClick = onEdit,
                     shape = RoundedCornerShape(8.dp)
@@ -486,3 +574,131 @@ private fun UserFormDialog(
         }
     )
 }
+
+
+
+@Composable
+private fun StudentAccountDialog(
+    user: UserEntity,
+    onDismiss: () -> Unit,
+    onCreate: (
+        username: String,
+        password: String,
+        confirmPassword: String
+    ) -> Unit
+) {
+    var username by remember(user) {
+        mutableStateOf(user.studentId)
+    }
+
+    var password by remember {
+        mutableStateOf("")
+    }
+
+    var confirmPassword by remember {
+        mutableStateOf("")
+    }
+
+    // Xác định thông báo lỗi theo dữ liệu đang nhập.
+    val validationMessage = when {
+        username.isBlank() ->
+            "Tên đăng nhập không được để trống."
+
+        password.isNotEmpty() && password.length < 8 ->
+            "Mật khẩu phải có ít nhất 8 ký tự."
+
+        confirmPassword.isNotEmpty() && password != confirmPassword ->
+            "Mật khẩu xác nhận không khớp."
+
+        else -> null
+    }
+
+    val isValid = username.isNotBlank() &&
+            password.length >= 8 &&
+            confirmPassword.isNotBlank() &&
+            password == confirmPassword
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Tạo tài khoản sinh viên")
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Sinh viên: ${user.fullName}",
+                    fontWeight = FontWeight.SemiBold,
+                    color = UserGreen
+                )
+
+                Text("Mã sinh viên: ${user.studentId}")
+
+                OutlinedTextField(
+                    value = username,
+                    onValueChange = { username = it },
+                    label = { Text("Tên đăng nhập") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = username.isBlank()
+                )
+
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Mật khẩu") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = password.isNotEmpty() && password.length < 8
+                )
+
+                OutlinedTextField(
+                    value = confirmPassword,
+                    onValueChange = { confirmPassword = it },
+                    label = { Text("Xác nhận mật khẩu") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = confirmPassword.isNotEmpty() &&
+                            password != confirmPassword
+                )
+
+                Text(
+                    text = validationMessage
+                        ?: "Mật khẩu phải có ít nhất 8 ký tự.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (validationMessage != null) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        Color.Gray
+                    }
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onCreate(
+                        username.trim(),
+                        password,
+                        confirmPassword
+                    )
+                    onDismiss()
+                },
+                enabled = isValid
+            ) {
+                Text(
+                    "Tạo tài khoản",
+                    color = if (isValid) UserGreen else Color.Gray
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Hủy")
+            }
+        }
+    )
+}
+
+

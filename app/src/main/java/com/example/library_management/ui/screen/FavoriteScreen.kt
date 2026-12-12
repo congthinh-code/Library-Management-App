@@ -23,6 +23,7 @@ import com.example.library_management.ui.viewmodel.FavoriteViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FavoriteScreen(
+    studentId: String,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -43,8 +44,8 @@ fun FavoriteScreen(
 
     var selectedBook by remember { mutableStateOf<Book?>(null) }
 
-    LaunchedEffect(Unit) {
-        favoriteViewModel.loadFavorites("SV001")
+    LaunchedEffect(studentId) {
+        favoriteViewModel.loadFavorites(studentId)
     }
 
     val favoriteBooks = favoriteUiState.favorites.mapNotNull { favorite ->
@@ -149,7 +150,7 @@ fun FavoriteScreen(
                                 TextButton(
                                     onClick = {
                                         favoriteViewModel.removeFavorite(
-                                            studentId = "SV001",
+                                            studentId = studentId,
                                             bookId = book.id
                                         )
                                     },
@@ -175,7 +176,7 @@ fun FavoriteScreen(
         onToggleFavorite = {
             selectedBook?.let { book ->
                 favoriteViewModel.removeFavorite(
-                    studentId = "SV001",
+                    studentId = studentId,
                     bookId = book.id
                 )
 

@@ -7,11 +7,13 @@ import com.example.library_management.data.repository.BorrowRecordRepository
 import com.example.library_management.data.repository.CategoryRepository
 import com.example.library_management.data.repository.FavoriteRepository
 import com.example.library_management.data.repository.UserRepository
+import com.example.library_management.data.repository.AuthRepository
 import com.example.library_management.ui.viewmodel.BookViewModelFactory
 import com.example.library_management.ui.viewmodel.BorrowRecordViewModelFactory
 import com.example.library_management.ui.viewmodel.CategoryViewModelFactory
 import com.example.library_management.ui.viewmodel.FavoriteViewModelFactory
 import com.example.library_management.ui.viewmodel.UserViewModelFactory
+import com.example.library_management.ui.viewmodel.AuthViewModelFactory
 
 /**
  * Container quản lý khởi tạo thủ công (Manual DI) cho toàn bộ ứng dụng.
@@ -54,6 +56,10 @@ class AppContainer(context: Context) {
         FavoriteRepository(database.favoriteDao())
     }
 
+    val authRepository: AuthRepository by lazy {
+        AuthRepository(database.accountDao())
+    }
+
     // ==================== 5 VIEWMODEL FACTORY ====================
 
     val userViewModelFactory: UserViewModelFactory by lazy {
@@ -74,5 +80,9 @@ class AppContainer(context: Context) {
 
     val favoriteViewModelFactory: FavoriteViewModelFactory by lazy {
         FavoriteViewModelFactory(favoriteRepository)
+    }
+
+    val authViewModelFactory: AuthViewModelFactory by lazy {
+        AuthViewModelFactory(authRepository)
     }
 }

@@ -7,6 +7,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.withTransaction
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.library_management.data.local.database.Converters
 import com.example.library_management.data.local.dao.BookDao
@@ -14,6 +15,8 @@ import com.example.library_management.data.local.dao.BorrowRecordDao
 import com.example.library_management.data.local.dao.CategoryDao
 import com.example.library_management.data.local.dao.FavoriteDao
 import com.example.library_management.data.local.dao.UserDao
+import com.example.library_management.data.local.dao.AccountDao
+import com.example.library_management.data.local.entity.AccountEntity
 import com.example.library_management.data.local.entity.BookEntity
 import com.example.library_management.data.local.entity.BorrowRecordEntity
 import com.example.library_management.data.local.entity.CategoryEntity
@@ -27,15 +30,49 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
+
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `accounts` (
+                `username` TEXT NOT NULL,
+                `passwordHash` TEXT NOT NULL,
+                `salt` TEXT NOT NULL,
+                `role` TEXT NOT NULL,
+                `studentId` TEXT,
+                `isActive` INTEGER NOT NULL,
+                PRIMARY KEY(`username`),
+                FOREIGN KEY(`studentId`)
+                    REFERENCES `users`(`studentId`)
+                    ON UPDATE NO ACTION
+                    ON DELETE CASCADE
+            )
+            """.trimIndent()
+        )
+
+        db.execSQL(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS
+            `index_accounts_studentId`
+            ON `accounts` (`studentId`)
+            """.trimIndent()
+        )
+    }
+}
+
+
 @Database(
     entities = [
         UserEntity::class,
         CategoryEntity::class,
         BookEntity::class,
         BorrowRecordEntity::class,
-        FavoriteEntity::class
+        FavoriteEntity::class,
+        AccountEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -46,6 +83,7 @@ abstract class LibraryDatabase : RoomDatabase() {
     abstract fun bookDao(): BookDao
     abstract fun borrowRecordDao(): BorrowRecordDao
     abstract fun favoriteDao(): FavoriteDao
+    abstract fun accountDao(): AccountDao
 
     companion object {
         private const val TAG = "LibraryDatabaseSeed"
@@ -61,6 +99,7 @@ abstract class LibraryDatabase : RoomDatabase() {
                     LibraryDatabase::class.java,
                     DATABASE_NAME
                 )
+                    .addMigrations(MIGRATION_1_2)
                     .addCallback(DatabaseSeedCallback())
                     .build()
                 INSTANCE = instance

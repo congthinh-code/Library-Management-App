@@ -24,7 +24,10 @@ import com.example.library_management.data.model.BorrowStatus
 import java.util.Calendar
 
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
+fun HomeScreen(
+    studentId: String,
+    modifier: Modifier = Modifier
+) {
 
     val context = LocalContext.current
 
@@ -49,8 +52,8 @@ fun HomeScreen(modifier: Modifier = Modifier) {
 
     val borrowUiState by borrowRecordViewModel.uiState.collectAsState()
 
-    LaunchedEffect(Unit) {
-        favoriteViewModel.loadFavorites("SV001")
+    LaunchedEffect(studentId) {
+        favoriteViewModel.loadFavorites(studentId)
     }
 
     var searchText by remember { mutableStateOf("") }
@@ -226,13 +229,13 @@ fun HomeScreen(modifier: Modifier = Modifier) {
 
                 if (isCurrentlyFavorite) {
                     favoriteViewModel.removeFavorite(
-                        studentId = "SV001",
+                        studentId = studentId,
                         bookId = book.id
                     )
                 } else {
                     favoriteViewModel.addFavorite(
                         FavoriteEntity(
-                            studentId = "SV001",
+                            studentId = studentId,
                             bookId = book.id,
                             addedAt = System.currentTimeMillis()
                         )
@@ -254,7 +257,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 dueDate.add(Calendar.DAY_OF_YEAR, 14)
 
                 val record = BorrowRecordEntity(
-                    studentId = "SV001",
+                    studentId = studentId,
                     bookId = book.id,
                     borrowDate = borrowDate.timeInMillis,
                     dueDate = dueDate.timeInMillis,
