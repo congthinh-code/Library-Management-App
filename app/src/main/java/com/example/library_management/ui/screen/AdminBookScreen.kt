@@ -1,11 +1,21 @@
 package com.example.library_management.ui.screen
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.FileOutputStream
+import java.util.UUID
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -15,9 +25,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import java.io.File
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.library_management.LibraryManagementApplication
 import com.example.library_management.data.local.entity.BookEntity
@@ -80,7 +95,7 @@ fun AdminBookScreen(
     }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState)
@@ -200,24 +215,49 @@ fun AdminBookScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(14.dp),
+                                        .padding(10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    // Ảnh bìa sách
+                                    AdminBookCover(
+                                        coverImage = book.coverImage,
+                                        modifier = Modifier
+                                            .width(64.dp)
+                                            .height(88.dp)
+                                    )
+
+                                    Spacer(modifier = Modifier.width(12.dp))
+
+                                    // Thông tin sách
                                     Column(
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Text(
                                             text = book.title,
-                                            style = MaterialTheme.typography.titleMedium,
+                                            style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold
                                         )
-                                        Text("Tác giả: ${book.author}")
-                                        Text("Thể loại: ${book.category}")
-                                        Text("Số lượng còn: ${book.quantity}")
+
+                                        Text(
+                                            text = "Tác giả: ${book.author}",
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+
+                                        Text(
+                                            text = "Thể loại: ${book.category}",
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+
+                                        Text(
+                                            text = "Số lượng còn: ${book.quantity}",
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
                                     }
 
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically
+                                    // Nút chỉnh sửa và xóa
+                                    Column(
+                                        verticalArrangement = Arrangement.Center,
+                                        horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
                                         IconButton(
                                             onClick = {
@@ -257,9 +297,10 @@ fun AdminBookScreen(
     if (showAddBookDialog) {
         AdminAddBookDialog(
             categories = categoryUiState.categories,
-            onDismiss = { showAddBookDialog = false },
+            onDismiss = {
+                showAddBookDialog = false
+            },
             onSave = { bookEntity ->
-                // Kiểm tra lại chữ ký hàm insertBook trong BookViewModel (BookEntity vs Book)
                 bookViewModel.insertBook(bookEntity)
                 showAddBookDialog = false
             }
@@ -282,9 +323,15 @@ fun AdminBookScreen(
 
     selectedBook?.let { book ->
         AlertDialog(
-            onDismissRequest = { selectedBook = null },
-            title = { Text("Xác nhận xóa sách") },
-            text = { Text("Bạn có chắc chắn muốn xóa sách \"${book.title}\" không?") },
+            onDismissRequest = {
+                selectedBook = null
+            },
+            title = {
+                Text("Xác nhận xóa sách")
+            },
+            text = {
+                Text("Bạn có chắc chắn muốn xóa sách \"${book.title}\" không?")
+            },
             confirmButton = {
                 Button(
                     modifier = Modifier.height(44.dp),
@@ -302,12 +349,80 @@ fun AdminBookScreen(
             },
             dismissButton = {
                 TextButton(
-                    onClick = { selectedBook = null }
+                    onClick = {
+                        selectedBook = null
+                    }
                 ) {
                     Text("Hủy")
                 }
             }
         )
+    }
+}
+
+/**
+ * Hiển thị ảnh bìa sách trong màn hình quản lý Admin.
+ */
+@Composable
+private fun AdminBookCover(
+    coverImage: String?,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+
+    val imageResId = remember(coverImage) {
+        if (!coverImage.isNullOrBlank() &&
+            !coverImage.startsWith("covers/")
+        ) {
+            context.resources.getIdentifier(
+                coverImage,
+                "drawable",
+                context.packageName
+            )
+        } else {
+            0
+        }
+    }
+
+    when {
+        coverImage?.startsWith("covers/") == true -> {
+            AsyncImage(
+                model = File(context.filesDir, coverImage),
+                contentDescription = "Ảnh bìa sách",
+                modifier = modifier.clip(RoundedCornerShape(8.dp)),
+                contentScale = ContentScale.Crop
+            )
+        }
+
+        imageResId != 0 -> {
+            Image(
+                painter = painterResource(id = imageResId),
+                contentDescription = "Ảnh bìa sách",
+                modifier = modifier.clip(RoundedCornerShape(8.dp)),
+                contentScale = ContentScale.Crop
+            )
+        }
+
+        else -> {
+            Box(
+                modifier = modifier.clip(RoundedCornerShape(8.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "Chưa có ảnh",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -343,6 +458,16 @@ private fun AdminAddBookDialog(
         mutableStateOf(initialBook?.description ?: "")
     }
 
+    // Đường dẫn ảnh bìa hiện tại
+    var coverImage by remember(initialBook) {
+        mutableStateOf(initialBook?.coverImage)
+    }
+
+// URI ảnh vừa chọn từ Gallery
+    var selectedImageUri by remember {
+        mutableStateOf<Uri?>(null)
+    }
+
     var expanded by remember {
         mutableStateOf(false)
     }
@@ -355,7 +480,69 @@ private fun AdminAddBookDialog(
         )
     }
 
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            selectedImageUri = uri
+
+            coroutineScope.launch {
+                try {
+                    val savedPath = withContext(Dispatchers.IO) {
+                        val coverDirectory = File(
+                            context.filesDir,
+                            "covers"
+                        )
+
+                        if (!coverDirectory.exists()) {
+                            coverDirectory.mkdirs()
+                        }
+
+                        val mimeType = context.contentResolver
+                            .getType(uri)
+
+                        val extension = when (mimeType) {
+                            "image/png" -> ".png"
+                            "image/webp" -> ".webp"
+                            "image/jpeg" -> ".jpg"
+                            else -> ".img"
+                        }
+
+                        val fileName = UUID.randomUUID().toString() +
+                                extension
+
+                        val destinationFile = File(
+                            coverDirectory,
+                            fileName
+                        )
+
+                        context.contentResolver.openInputStream(uri)
+                            ?.use { input ->
+                                FileOutputStream(destinationFile).use { output ->
+                                    input.copyTo(output)
+                                }
+                            } ?: throw Exception("Không thể đọc ảnh.")
+
+                        "covers/$fileName"
+                    }
+
+                    coverImage = savedPath
+                    selectedImageUri = null
+
+                } catch (e: Exception) {
+                    errorMessage = "Không thể lưu ảnh bìa. Vui lòng thử lại."
+                    selectedImageUri = null
+                }
+            }
+        }
+    }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -388,6 +575,36 @@ private fun AdminAddBookDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Text(
+                    text = "Ảnh bìa sách",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                AdminBookCover(
+                    coverImage = coverImage,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
+                )
+
+                Button(
+                    onClick = {
+                        galleryLauncher.launch("image/*")
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Chọn ảnh từ thư viện")
+                }
+
+                if (selectedImageUri != null) {
+                    Text(
+                        text = "Đang lưu ảnh...",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -408,7 +625,9 @@ private fun AdminAddBookDialog(
 
                 ExposedDropdownMenuBox(
                     expanded = expanded,
-                    onExpandedChange = { expanded = !expanded }
+                    onExpandedChange = {
+                        expanded = !expanded
+                    }
                 ) {
                     OutlinedTextField(
                         value = selectedCategory?.name ?: "Chưa có thể loại",
@@ -416,7 +635,9 @@ private fun AdminAddBookDialog(
                         readOnly = true,
                         label = { Text("Thể loại *") },
                         trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                            ExposedDropdownMenuDefaults.TrailingIcon(
+                                expanded = expanded
+                            )
                         },
                         modifier = Modifier
                             .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -425,11 +646,15 @@ private fun AdminAddBookDialog(
 
                     ExposedDropdownMenu(
                         expanded = expanded,
-                        onDismissRequest = { expanded = false }
+                        onDismissRequest = {
+                            expanded = false
+                        }
                     ) {
                         categories.forEach { category ->
                             DropdownMenuItem(
-                                text = { Text(category.name) },
+                                text = {
+                                    Text(category.name)
+                                },
                                 onClick = {
                                     selectedCategoryId = category.categoryId
                                     expanded = false
@@ -487,17 +712,30 @@ private fun AdminAddBookDialog(
         confirmButton = {
             TextButton(
                 onClick = {
+                    if (selectedImageUri != null) {
+                        errorMessage = "Vui lòng chờ ảnh được lưu xong."
+                        return@TextButton
+                    }
+
                     val parsedQuantity = quantity.toIntOrNull()
                     val parsedYear = publishYear.toIntOrNull()
-
                     errorMessage = when {
-                        title.isBlank() -> "Vui lòng nhập tên sách."
-                        author.isBlank() -> "Vui lòng nhập tên tác giả."
-                        selectedCategory == null -> "Vui lòng chọn thể loại."
+                        title.isBlank() ->
+                            "Vui lòng nhập tên sách."
+
+                        author.isBlank() ->
+                            "Vui lòng nhập tên tác giả."
+
+                        selectedCategory == null ->
+                            "Vui lòng chọn thể loại."
+
                         parsedQuantity == null || parsedQuantity <= 0 ->
                             "Số lượng phải là số nguyên lớn hơn 0."
-                        publishYear.isNotBlank() && (parsedYear == null || parsedYear <= 0) ->
+
+                        publishYear.isNotBlank() &&
+                                (parsedYear == null || parsedYear <= 0) ->
                             "Năm xuất bản không hợp lệ."
+
                         else -> null
                     }
 
@@ -508,10 +746,11 @@ private fun AdminAddBookDialog(
                                 categoryId = selectedCategoryId,
                                 title = title.trim(),
                                 author = author.trim(),
-                                publisher = publisher.trim().takeIf { it.isNotBlank() },
+                                publisher = publisher.trim()
+                                    .takeIf { it.isNotBlank() },
                                 publishYear = parsedYear,
                                 description = description.trim(),
-                                coverImage = initialBook?.coverImage,
+                                coverImage = coverImage,
                                 totalQuantity = parsedQuantity!!,
                                 availableQuantity = parsedQuantity
                             )

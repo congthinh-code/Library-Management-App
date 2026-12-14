@@ -102,7 +102,8 @@ interface BookDao {
             b.author AS author,
             c.name AS categoryName,
             b.availableQuantity AS availableQuantity,
-            b.description AS description
+            b.description AS description,
+            b.coverImage AS coverImage
         FROM books AS b
         INNER JOIN categories AS c ON b.categoryId = c.categoryId
         ORDER BY b.title ASC
@@ -122,7 +123,8 @@ interface BookDao {
             b.author AS author,
             c.name AS categoryName,
             b.availableQuantity AS availableQuantity,
-            b.description AS description
+            b.description AS description,
+            b.coverImage AS coverImage
         FROM books AS b
         INNER JOIN categories AS c ON b.categoryId = c.categoryId
         WHERE b.bookId = :bookId
@@ -143,7 +145,8 @@ interface BookDao {
             b.author AS author,
             c.name AS categoryName,
             b.availableQuantity AS availableQuantity,
-            b.description AS description
+            b.description AS description,
+            b.coverImage AS coverImage
         FROM books AS b
         INNER JOIN categories AS c ON b.categoryId = c.categoryId
         WHERE b.categoryId = :categoryId
@@ -164,7 +167,8 @@ interface BookDao {
             b.author AS author,
             c.name AS categoryName,
             b.availableQuantity AS availableQuantity,
-            b.description AS description
+            b.description AS description,
+            b.coverImage AS coverImage
         FROM books AS b
         INNER JOIN categories AS c ON b.categoryId = c.categoryId
         WHERE b.title LIKE '%' || :keyword || '%' OR b.author LIKE '%' || :keyword || '%'
@@ -184,4 +188,25 @@ interface BookDao {
     AND availableQuantity < totalQuantity
 """)
     suspend fun increaseAvailableQuantity(bookId: Int): Int
+
+    /**
+     * Cập nhật ảnh bìa nếu sách chưa có ảnh.
+     * Không ghi đè ảnh bìa đã được thiết lập.
+     */
+    @Query("""
+    UPDATE books
+    SET coverImage = :coverImage
+    WHERE bookId = :bookId
+    AND (coverImage IS NULL OR coverImage = '')
+""")
+    suspend fun updateBookCover(
+        bookId: Int,
+        coverImage: String
+    ): Int
+
+    /**
+     * Đếm số sách đang sử dụng cùng một đường dẫn ảnh bìa.
+     */
+    @Query("SELECT COUNT(*) FROM books WHERE coverImage = :coverImage")
+    suspend fun countBooksUsingCover(coverImage: String): Int
 }

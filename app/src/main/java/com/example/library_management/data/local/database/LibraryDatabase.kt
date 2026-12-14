@@ -1,3 +1,4 @@
+
 package com.example.library_management.data.local.database
 
 import android.content.Context
@@ -30,7 +31,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
 
@@ -61,7 +61,6 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         )
     }
 }
-
 
 @Database(
     entities = [
@@ -102,6 +101,7 @@ abstract class LibraryDatabase : RoomDatabase() {
                     .addMigrations(MIGRATION_1_2)
                     .addCallback(DatabaseSeedCallback())
                     .build()
+
                 INSTANCE = instance
                 instance
             }
@@ -110,15 +110,20 @@ abstract class LibraryDatabase : RoomDatabase() {
 
     private class DatabaseSeedCallback : Callback() {
 
-        private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private val applicationScope =
+            CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         override fun onOpen(db: SupportSQLiteDatabase) {
             super.onOpen(db)
 
             applicationScope.launch {
                 val database = INSTANCE
+
                 if (database == null) {
-                    Log.e(TAG, "Không thể Seed Data vì INSTANCE của LibraryDatabase chưa sẵn sàng.")
+                    Log.e(
+                        TAG,
+                        "Không thể Seed Data vì INSTANCE của LibraryDatabase chưa sẵn sàng."
+                    )
                     return@launch
                 }
 
@@ -127,12 +132,18 @@ abstract class LibraryDatabase : RoomDatabase() {
                         seedMissingCategoriesAndBooks(database)
                     }
                 } catch (e: Exception) {
-                    Log.e(TAG, "Lỗi khi Seed Data, transaction đã được rollback.", e)
+                    Log.e(
+                        TAG,
+                        "Lỗi khi Seed Data, transaction đã được rollback.",
+                        e
+                    )
                 }
             }
         }
 
-        private suspend fun seedMissingCategoriesAndBooks(database: LibraryDatabase) {
+        private suspend fun seedMissingCategoriesAndBooks(
+            database: LibraryDatabase
+        ) {
             val categoryDao = database.categoryDao()
             val bookDao = database.bookDao()
             val userDao = database.userDao()
@@ -185,22 +196,36 @@ abstract class LibraryDatabase : RoomDatabase() {
                 }
             }
 
-            // 2. Lấy categoryId thực tế từ database sau khi đã đảm bảo danh mục tồn tại
+            // 2. Lấy categoryId thực tế từ database
             val categoryIdMap = mutableMapOf<String, Int>()
+
             for (category in seedCategories) {
-                val existingCategory = categoryDao.getCategoryByName(category.name)
+                val existingCategory =
+                    categoryDao.getCategoryByName(category.name)
+
                 if (existingCategory != null) {
                     categoryIdMap[category.name] = existingCategory.categoryId
                 } else {
-                    Log.w(TAG, "Không tìm thấy categoryId cho danh mục '${category.name}'.")
+                    Log.w(
+                        TAG,
+                        "Không tìm thấy categoryId cho danh mục '${category.name}'."
+                    )
                 }
             }
 
-            fun resolveCategoryId(categoryName: String, bookTitle: String): Int? {
+            fun resolveCategoryId(
+                categoryName: String,
+                bookTitle: String
+            ): Int? {
                 val id = categoryIdMap[categoryName]
+
                 if (id == null) {
-                    Log.w(TAG, "Bỏ qua sách '$bookTitle' vì không tìm thấy categoryId cho '$categoryName'.")
+                    Log.w(
+                        TAG,
+                        "Bỏ qua sách '$bookTitle' vì không tìm thấy categoryId cho '$categoryName'."
+                    )
                 }
+
                 return id
             }
 
@@ -370,9 +395,12 @@ abstract class LibraryDatabase : RoomDatabase() {
                     continue
                 }
 
-                val resolvedCategoryId = resolveCategoryId(spec.categoryName, spec.title) ?: continue
+                val resolvedCategoryId =
+                    resolveCategoryId(spec.categoryName, spec.title) ?: continue
+
                 val safeTotalQuantity = spec.totalQuantity.coerceAtLeast(1)
-                val safeAvailableQuantity = spec.availableQuantity.coerceIn(0, safeTotalQuantity)
+                val safeAvailableQuantity =
+                    spec.availableQuantity.coerceIn(0, safeTotalQuantity)
 
                 bookDao.insertBook(
                     BookEntity(
@@ -390,15 +418,46 @@ abstract class LibraryDatabase : RoomDatabase() {
                 )
             }
 
+            // 3.1. Cập nhật ảnh bìa cho 12 sách mẫu
+            // Chỉ cập nhật nếu coverImage đang NULL hoặc rỗng.
+            val seedBookCovers = mapOf(
+                101 to "book_clean_code",
+                102 to "book_pragmatic_programmer",
+                103 to "book_effective_java",
+                104 to "book_head_first_java",
+                105 to "book_java_reference",
+                106 to "book_kotlin_in_action",
+                107 to "book_programming_kotlin",
+                108 to "book_algorithms",
+                109 to "book_grokking_algorithms",
+                110 to "book_database_system",
+                111 to "book_learning_sql",
+                112 to "book_computer_science"
+            )
+
+            for ((bookId, coverImage) in seedBookCovers) {
+                val updatedRows = bookDao.updateBookCover(
+                    bookId = bookId,
+                    coverImage = coverImage
+                )
+
+                Log.d(
+                    TAG,
+                    "Book ID=$bookId, cập nhật ảnh bìa: $updatedRows"
+                )
+            }
+
             // 4. Seed lịch sử mượn thử nghiệm nếu SV001 chưa có lịch sử
             val borrowRecordDao = database.borrowRecordDao()
-            val existingRecords = borrowRecordDao.getBorrowRecordsByStudent("SV001")
+            val existingRecords =
+                borrowRecordDao.getBorrowRecordsByStudent("SV001")
 
             if (existingRecords.isEmpty()) {
 
-                val dateFormatter = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
-                    isLenient = false
-                }
+                val dateFormatter =
+                    SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                        isLenient = false
+                    }
 
                 fun toTimestamp(date: String): Long {
                     return requireNotNull(dateFormatter.parse(date)).time
@@ -440,9 +499,15 @@ abstract class LibraryDatabase : RoomDatabase() {
                     borrowRecordDao.insertBorrowRecord(record)
                 }
 
-                Log.d(TAG, "Đã tạo ${testBorrowRecords.size} bản ghi mượn thử nghiệm cho SV001.")
+                Log.d(
+                    TAG,
+                    "Đã tạo ${testBorrowRecords.size} bản ghi mượn thử nghiệm cho SV001."
+                )
             } else {
-                Log.d(TAG, "SV001 đã có lịch sử mượn, bỏ qua seed dữ liệu thử nghiệm.")
+                Log.d(
+                    TAG,
+                    "SV001 đã có lịch sử mượn, bỏ qua seed dữ liệu thử nghiệm."
+                )
             }
         }
     }

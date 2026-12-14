@@ -24,6 +24,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
+import androidx.compose.foundation.clickable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.library_management.ui.components.*
 import com.example.library_management.LibraryManagementApplication
@@ -32,6 +40,8 @@ import com.example.library_management.ui.viewmodel.UserViewModel
 @Composable
 fun PersonalScreen(
     studentId: String,
+    themeMode: String = "system",
+    onThemeModeChange: (String) -> Unit = {},
     onHistoryClick: () -> Unit = {},
     onFavoriteClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {},
@@ -48,6 +58,10 @@ fun PersonalScreen(
 
     val userUiState by userViewModel.uiState.collectAsState()
 
+    var showSettingsDialog by remember {
+        mutableStateOf(false)
+    }
+
     LaunchedEffect(studentId) {
         userViewModel.getUserById(studentId)
     }
@@ -57,7 +71,7 @@ fun PersonalScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFFF8F9FA))
+            .background(MaterialTheme.colorScheme.background)
     ) {
         LazyColumn(
             modifier = Modifier
@@ -68,70 +82,9 @@ fun PersonalScreen(
         ) {
             // 1. Header ứng dụng
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF006C45)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "TV",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = "Thư Viện Số",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                                color = Color(0xFF1A1C19)
-                            )
-                            Text(
-                                text = "Cá Nhân",
-                                fontSize = 12.sp,
-                                color = Color.Gray
-                            )
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        IconButton(onClick = { }) {
-                            Icon(
-                                imageVector = Icons.Outlined.Notifications,
-                                contentDescription = "Thông báo",
-                                tint = Color(0xFF1A1C19)
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(Color.LightGray),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "Đ",
-                                fontWeight = FontWeight.Bold,
-                                color = Color.DarkGray
-                            )
-                        }
-                    }
-                }
+                HomeHeader(
+                    subtitle = "Cá Nhân"
+                )
             }
 
             // 2. Tiêu đề & Subtitle
@@ -143,7 +96,7 @@ fun PersonalScreen(
                         text = "Cá nhân",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1A1C19)
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
                         text = "Quản lý thông tin tài khoản của bạn",
@@ -172,22 +125,14 @@ fun PersonalScreen(
                 )
             }
 
-            // 5. Thẻ sách đang đọc
-            item {
-                CurrentReadingCard(
-                    bookTitle = "Tuyển tập Văn học Việt Nam",
-                    progressText = "Chương IV (Trang 142/380)",
-                    progressPercentage = 0.37f,
-                    dueDateNotice = "Hạn còn 5 ngày"
-                )
-            }
-
-            // 6. Danh sách 5 chức năng
+            // 5. Danh sách 5 chức năng
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
                     Column(
@@ -201,35 +146,52 @@ fun PersonalScreen(
                             subtitle = "Cập nhật chi tiết tài khoản",
                             onClick = {}
                         )
-                        HorizontalDivider(color = Color(0xFFF1F3F4), thickness = 1.dp)
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                            thickness = 1.dp
+                        )
                         SettingMenuItem(
                             icon = Icons.Default.History,
                             title = "Lịch sử mượn sách",
                             subtitle = "Xem lại sách đã và đang mượn",
                             onClick = onHistoryClick // Kích hoạt callback chuyển tab sang Lịch sử
                         )
-                        HorizontalDivider(color = Color(0xFFF1F3F4), thickness = 1.dp)
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                            thickness = 1.dp
+                        )
                         SettingMenuItem(
                             icon = Icons.Default.FavoriteBorder,
                             title = "Sách yêu thích",
                             subtitle = "Danh sách sách đã lưu",
                             onClick = onFavoriteClick
                         )
-                        HorizontalDivider(color = Color(0xFFF1F3F4), thickness = 1.dp)
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                            thickness = 1.dp
+                        )
                         SettingMenuItem(
                             icon = Icons.Default.Settings,
                             title = "Cài đặt",
-                            subtitle = "Tùy chỉnh giao diện và thông báo",
-                            onClick = {}
+                            subtitle = "Tùy chỉnh giao diện ứng dụng",
+                            onClick = {
+                                showSettingsDialog = true
+                            }
                         )
-                        HorizontalDivider(color = Color(0xFFF1F3F4), thickness = 1.dp)
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                            thickness = 1.dp
+                        )
                         SettingMenuItem(
                             icon = Icons.AutoMirrored.Filled.HelpOutline,
                             title = "Trợ giúp và hỗ trợ",
                             subtitle = "Câu hỏi thường gặp và liên hệ",
                             onClick = {}
                         )
-                        HorizontalDivider(color = Color(0xFFF1F3F4), thickness = 1.dp)
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                            thickness = 1.dp
+                        )
 
 //                        SettingMenuItem(
 //                            icon = Icons.Default.AdminPanelSettings,
@@ -250,8 +212,8 @@ fun PersonalScreen(
                         .height(48.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = Color(0xFFD32F2F),
-                        containerColor = Color(0xFFFFF8F8)
+                        contentColor = MaterialTheme.colorScheme.error,
+                        containerColor = MaterialTheme.colorScheme.surface
                     ),
                     border = BorderStroke(1.dp, Color(0xFFFFCDD2))
                 ) {
@@ -282,15 +244,91 @@ fun PersonalScreen(
                         text = "Thư Viện Số Quốc Gia",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Gray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = "Phiên bản ứng dụng 2.4.0",
                         fontSize = 11.sp,
-                        color = Color.LightGray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
                 }
             }
+        }
+        // Hộp thoại cài đặt giao diện
+        if (showSettingsDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    showSettingsDialog = false
+                },
+                title = {
+                    Text(
+                        text = "Cài đặt giao diện",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = "Chọn chế độ hiển thị",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+
+                        val themeOptions = listOf(
+                            "system" to "Theo hệ thống",
+                            "light" to "Giao diện sáng",
+                            "dark" to "Giao diện tối"
+                        )
+
+                        themeOptions.forEach { (value, label) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        onThemeModeChange(value)
+                                    }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = themeMode == value,
+                                    onClick = {
+                                        onThemeModeChange(value)
+                                    }
+                                )
+
+                                Spacer(
+                                    modifier = Modifier.width(8.dp)
+                                )
+
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showSettingsDialog = false
+                        }
+                    ) {
+                        Text("Hoàn tất")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            showSettingsDialog = false
+                        }
+                    ) {
+                        Text("Đóng")
+                    }
+                }
+            )
         }
     }
 }

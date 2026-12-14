@@ -33,6 +33,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.example.library_management.LibraryManagementApplication
 import com.example.library_management.data.model.Book
 import com.example.library_management.data.model.sampleBooks
+import com.example.library_management.ui.components.HomeHeader
 import com.example.library_management.ui.components.BookCard
 import com.example.library_management.ui.components.BookDetailDialog
 import com.example.library_management.ui.components.CategorySection
@@ -98,6 +99,14 @@ fun SearchScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
+        // Header ứng dụng
+        item {
+            HomeHeader(
+                subtitle = "Tìm Kiếm"
+            )
+        }
+
+        // Tiêu đề và mô tả trang
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(

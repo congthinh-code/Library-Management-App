@@ -5,12 +5,14 @@ import com.example.library_management.data.local.dao.BookDao
 import com.example.library_management.data.local.entity.BookEntity
 import com.example.library_management.data.model.Book
 import com.example.library_management.data.model.toBook
+import java.io.File
 
 /**
  * Repository trung gian cho dữ liệu sách.
  */
 class BookRepository(
-    private val bookDao: BookDao
+    private val bookDao: BookDao,
+    private val coversDirectory: File
 ) {
 
     suspend fun getAllBooks(): List<Book> {
@@ -26,20 +28,23 @@ class BookRepository(
     }
 
     suspend fun getBooksByCategory(categoryId: Int): List<Book> {
-        return bookDao.getBooksWithCategoryNameByCategory(categoryId).map { it.toBook() }
+        return bookDao.getBooksWithCategoryNameByCategory(categoryId)
+            .map { it.toBook() }
     }
 
     suspend fun searchBooks(keyword: String): List<Book> {
         val trimmedKeyword = keyword.trim()
+
         if (trimmedKeyword.isEmpty()) {
             return getAllBooks()
         }
-        return bookDao.searchBooksWithCategoryName(trimmedKeyword).map { it.toBook() }
+
+        return bookDao.searchBooksWithCategoryName(trimmedKeyword)
+            .map { it.toBook() }
     }
 
     /**
      * Thêm sách mới.
-     * Tự tạo bookId tiếp theo và mặc định toàn bộ sách mới đều có thể cho mượn.
      */
     suspend fun insertBook(book: BookEntity): Long {
         validateBook(book)
@@ -58,7 +63,8 @@ class BookRepository(
 
     /**
      * Cập nhật thông tin sách.
-     * Bảo toàn số lượng sách đang được mượn.
+     * Chỉ xóa ảnh cũ sau khi cập nhật thành công
+     * và không còn sách nào sử dụng ảnh đó.
      */
     suspend fun updateBook(book: BookEntity): Int {
         val existingBook = bookDao.getBookById(book.bookId)
@@ -79,18 +85,58 @@ class BookRepository(
             )
         )
 
-        return bookDao.updateBook(updatedBook)
+        val result = bookDao.updateBook(updatedBook)
+
+        if (result > 0 && existingBook.coverImage != updatedBook.coverImage) {
+            deleteUnusedCover(existingBook.coverImage)
+        }
+
+        return result
     }
 
     /**
      * Xóa sách.
-     * Các ràng buộc khóa ngoại sẽ được Room/SQLite kiểm tra.
+     * Chỉ xóa ảnh sau khi xóa sách thành công
+     * và không còn sách nào sử dụng ảnh đó.
      */
     suspend fun deleteBook(bookId: Int): Int {
         val existingBook = bookDao.getBookById(bookId)
             ?: return 0
 
-        return bookDao.deleteBook(existingBook)
+        val result = bookDao.deleteBook(existingBook)
+
+        if (result > 0) {
+            deleteUnusedCover(existingBook.coverImage)
+        }
+
+        return result
+    }
+
+    /**
+     * Xóa ảnh Gallery nếu không còn sách nào tham chiếu.
+     * Không tác động đến ảnh drawable.
+     */
+    private suspend fun deleteUnusedCover(coverImage: String?) {
+        if (coverImage.isNullOrBlank()) return
+
+        // Chỉ xử lý ảnh được lưu trong thư mục covers/
+        if (!coverImage.startsWith("covers/")) return
+
+        // Kiểm tra ảnh còn được sách khác sử dụng hay không
+        if (bookDao.countBooksUsingCover(coverImage) > 0) return
+
+        // Chỉ lấy tên file, không cho phép đường dẫn thoát khỏi thư mục covers
+        val fileName = coverImage.removePrefix("covers/")
+
+        if (fileName.isBlank() || fileName.contains("/") || fileName.contains("\\")) {
+            return
+        }
+
+        val coverFile = File(coversDirectory, fileName)
+
+        if (coverFile.isFile) {
+            coverFile.delete()
+        }
     }
 
     /**

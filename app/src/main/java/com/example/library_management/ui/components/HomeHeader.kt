@@ -5,10 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +17,8 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun HomeHeader(
+    subtitle: String = "Trang Chủ",
+    onNotificationClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -27,7 +26,7 @@ fun HomeHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Logo & Tên ứng dụng
+        // Logo và tên ứng dụng
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -46,6 +45,7 @@ fun HomeHeader(
                     fontSize = 14.sp
                 )
             }
+
             Column {
                 Text(
                     text = "Thư Viện Số",
@@ -54,25 +54,26 @@ fun HomeHeader(
                     color = Color(0xFF1A1C19)
                 )
                 Text(
-                    text = "Trang Chủ",
+                    text = subtitle,
                     fontSize = 12.sp,
                     color = Color.Gray
                 )
             }
         }
 
-        // Thông báo & Avatar
+        // Thông báo và Avatar
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            IconButton(onClick = { /* Xử lý thông báo */ }) {
+            IconButton(onClick = onNotificationClick) {
                 Icon(
                     imageVector = Icons.Outlined.Notifications,
                     contentDescription = "Thông báo",
                     tint = Color(0xFF1A1C19)
                 )
             }
+
             Box(
                 modifier = Modifier
                     .size(36.dp)

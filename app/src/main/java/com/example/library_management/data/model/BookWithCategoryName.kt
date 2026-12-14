@@ -11,7 +11,8 @@ data class BookWithCategoryName(
     val author: String,
     val categoryName: String,
     val availableQuantity: Int,
-    val description: String
+    val description: String,
+    val coverImage: String? = null
 )
 
 /**
@@ -25,6 +26,7 @@ fun BookWithCategoryName.toBook(): Book {
         author = author,
         category = categoryName,
         quantity = availableQuantity,
-        description = description
+        description = description,
+        coverImage = coverImage
     )
 }

@@ -1,5 +1,6 @@
 package com.example.library_management.ui.components
 
+import java.io.File
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,6 +20,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.Image
+import com.example.library_management.R
 import com.example.library_management.data.model.Book
 
 @Composable
@@ -51,13 +58,9 @@ fun BookCard(
                 contentAlignment = Alignment.Center
             ) {
                 // Tên viết tắt hoặc mô phỏng bìa sách
-                Text(
-                    text = book.title,
-                    color = Color(0xFF006C45),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    maxLines = 2,
-                    modifier = Modifier.padding(12.dp)
+                BookCover(
+                    coverImage = book.coverImage,
+                    modifier = Modifier.fillMaxSize()
                 )
 
                 // Nhãn thể loại ở góc trái phía dưới ảnh
@@ -141,6 +144,67 @@ fun BookCard(
                     text = if (book.quantity > 0) "Còn ${book.quantity} bản" else "Hết sách",
                     fontSize = 11.sp,
                     color = Color.Gray
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BookCover(
+    coverImage: String?,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+
+    // Kiểm tra ảnh có sẵn trong drawable
+    val imageResId = remember(coverImage) {
+        if (!coverImage.isNullOrBlank() &&
+            !coverImage.startsWith("covers/")
+        ) {
+            context.resources.getIdentifier(
+                coverImage,
+                "drawable",
+                context.packageName
+            )
+        } else {
+            0
+        }
+    }
+
+    when {
+        // Ảnh được chọn từ Gallery
+        coverImage?.startsWith("covers/") == true -> {
+            val imageFile = File(context.filesDir, coverImage)
+
+            AsyncImage(
+                model = imageFile,
+                contentDescription = "Ảnh bìa sách",
+                modifier = modifier,
+                contentScale = ContentScale.Crop
+            )
+        }
+
+        // Ảnh có sẵn trong drawable
+        imageResId != 0 -> {
+            Image(
+                painter = painterResource(id = imageResId),
+                contentDescription = "Ảnh bìa sách",
+                modifier = modifier,
+                contentScale = ContentScale.Crop
+            )
+        }
+
+        // Không có ảnh
+        else -> {
+            Box(
+                modifier = modifier.background(Color(0xFFE8F5E9)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Chưa có ảnh bìa",
+                    color = Color(0xFF006C45),
+                    fontSize = 12.sp
                 )
             }
         }

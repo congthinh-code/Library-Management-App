@@ -42,7 +42,25 @@ class MainActivity : ComponentActivity() {
             (application as LibraryManagementApplication).appContainer
 
         setContent {
-            LibraryManagementTheme {
+            // Lưu và đọc chế độ giao diện
+            val preferences = remember {
+                getSharedPreferences("app_settings", MODE_PRIVATE)
+            }
+
+            var themeMode by remember {
+                mutableStateOf(
+                    preferences.getString("theme_mode", "system") ?: "system"
+                )
+            }
+
+            // Xác định giao diện sáng hoặc tối
+            val isDarkTheme = when (themeMode) {
+                "light" -> false
+                "dark" -> true
+                else -> androidx.compose.foundation.isSystemInDarkTheme()
+            }
+
+            LibraryManagementTheme(darkTheme = isDarkTheme) {
 
                 // ViewModel xác thực tài khoản
                 val authViewModel: AuthViewModel = viewModel(
@@ -263,27 +281,13 @@ class MainActivity : ComponentActivity() {
                                 // Thanh điều hướng phía dưới
                                 bottomBar = {
                                     if (!showFavoriteScreen) {
-
-                                        Column {
-
-                                            if (selectedTab == 0) {
-                                                ReadingBar(
-                                                    bookTitle = "Clean Code",
-                                                    progress = "68%",
-                                                    onClick = {
-                                                        // Xử lý tiếp tục đọc sau
-                                                    }
-                                                )
+                                        AppBottomNavigation(
+                                            selectedTab = selectedTab,
+                                            onTabSelected = {
+                                                selectedTab = it
+                                                showFavoriteScreen = false
                                             }
-
-                                            AppBottomNavigation(
-                                                selectedTab = selectedTab,
-                                                onTabSelected = {
-                                                    selectedTab = it
-                                                    showFavoriteScreen = false
-                                                }
-                                            )
-                                        }
+                                        )
                                     }
                                 }
 
@@ -325,6 +329,13 @@ class MainActivity : ComponentActivity() {
 
                                             PersonalScreen(
                                                 studentId = studentId,
+                                                themeMode = themeMode,
+                                                onThemeModeChange = { newMode ->
+                                                    themeMode = newMode
+                                                    preferences.edit()
+                                                        .putString("theme_mode", newMode)
+                                                        .apply()
+                                                },
 
                                                 onHistoryClick = {
                                                     selectedTab = 2
@@ -378,97 +389,3 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-// Thanh hiển thị sách đang đọc
-@Composable
-fun ReadingBar(
-    bookTitle: String,
-    progress: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .clickable {
-                onClick()
-            },
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xFFE8F5E9),
-        tonalElevation = 2.dp
-    ) {
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF006C45)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Book,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-
-                Column {
-                    Text(
-                        text = "Đang đọc dở",
-                        fontSize = 10.sp,
-                        color = Color.Gray
-                    )
-
-                    Text(
-                        text = bookTitle,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF006C45)
-                    )
-                }
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-
-                Text(
-                    text = progress,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1A1C19)
-                )
-
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF006C45)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-        }
-    }
-}

@@ -1,12 +1,20 @@
-
 package com.example.library_management.ui.components
 
+import coil.compose.AsyncImage
+import java.io.File
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
 import com.example.library_management.data.model.Book
 
 @Composable
@@ -30,6 +38,13 @@ fun BookDetailDialog(
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    DetailBookCover(
+                        coverImage = book.coverImage,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                    )
+
                     Text(text = "Tác giả: ${book.author}")
                     Text(text = "Thể loại: ${book.category}")
                     Text(text = "Số lượng còn: ${book.quantity}")
@@ -104,5 +119,62 @@ fun BookDetailDialog(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun DetailBookCover(
+    coverImage: String?,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+
+    val imageResId = remember(coverImage) {
+        if (!coverImage.isNullOrBlank() &&
+            !coverImage.startsWith("covers/")
+        ) {
+            context.resources.getIdentifier(
+                coverImage,
+                "drawable",
+                context.packageName
+            )
+        } else {
+            0
+        }
+    }
+
+    when {
+        // Ảnh được chọn từ Gallery
+        coverImage?.startsWith("covers/") == true -> {
+            AsyncImage(
+                model = File(context.filesDir, coverImage),
+                contentDescription = "Ảnh bìa sách",
+                modifier = modifier,
+                contentScale = ContentScale.Fit
+            )
+        }
+
+        // Ảnh có sẵn trong drawable
+        imageResId != 0 -> {
+            Image(
+                painter = painterResource(imageResId),
+                contentDescription = "Ảnh bìa sách",
+                modifier = modifier,
+                contentScale = ContentScale.Fit
+            )
+        }
+
+        // Chưa có ảnh
+        else -> {
+            Box(
+                modifier = modifier.background(Color(0xFFE8F5E9)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Chưa có ảnh bìa",
+                    color = Color(0xFF006C45)
+                )
+            }
+        }
     }
 }

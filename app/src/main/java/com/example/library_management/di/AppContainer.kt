@@ -1,5 +1,6 @@
 package com.example.library_management.di
 
+import java.io.File
 import android.content.Context
 import com.example.library_management.data.local.database.LibraryDatabase
 import com.example.library_management.data.repository.BookRepository
@@ -41,7 +42,10 @@ class AppContainer(context: Context) {
     }
 
     val bookRepository: BookRepository by lazy {
-        BookRepository(database.bookDao())
+        BookRepository(
+            bookDao = database.bookDao(),
+            coversDirectory = File(appContext.filesDir, "covers")
+        )
     }
 
     val borrowRecordRepository: BorrowRecordRepository by lazy {

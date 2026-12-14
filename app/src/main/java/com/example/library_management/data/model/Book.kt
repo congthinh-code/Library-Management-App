@@ -6,5 +6,6 @@ data class Book(
     val author: String,
     val category: String,
     val quantity: Int,
-    val description: String
+    val description: String,
+    val coverImage: String? = null
 )
