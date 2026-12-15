@@ -209,4 +209,20 @@ interface BookDao {
      */
     @Query("SELECT COUNT(*) FROM books WHERE coverImage = :coverImage")
     suspend fun countBooksUsingCover(coverImage: String): Int
+
+    @Query("""
+    SELECT
+        b.bookId AS bookId,
+        b.categoryId AS categoryId,
+        b.title AS title,
+        b.author AS author,
+        c.name AS categoryName,
+        b.availableQuantity AS availableQuantity,
+        b.description AS description,
+        b.coverImage AS coverImage
+    FROM books AS b
+    INNER JOIN categories AS c ON b.categoryId = c.categoryId
+    ORDER BY b.title ASC
+""")
+    suspend fun getAllBooksForAI(): List<BookWithCategoryName>
 }

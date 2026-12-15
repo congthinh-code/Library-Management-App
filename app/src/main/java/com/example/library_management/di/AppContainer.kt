@@ -3,6 +3,8 @@ package com.example.library_management.di
 import java.io.File
 import android.content.Context
 import com.example.library_management.data.local.database.LibraryDatabase
+import com.example.library_management.data.remote.GroqService
+import com.example.library_management.data.repository.BookAssistantRepository
 import com.example.library_management.data.repository.BookRepository
 import com.example.library_management.data.repository.BorrowRecordRepository
 import com.example.library_management.data.repository.CategoryRepository
@@ -15,6 +17,7 @@ import com.example.library_management.ui.viewmodel.CategoryViewModelFactory
 import com.example.library_management.ui.viewmodel.FavoriteViewModelFactory
 import com.example.library_management.ui.viewmodel.UserViewModelFactory
 import com.example.library_management.ui.viewmodel.AuthViewModelFactory
+import com.example.library_management.ui.viewmodel.BookAssistantViewModelFactory
 
 /**
  * Container quản lý khởi tạo thủ công (Manual DI) cho toàn bộ ứng dụng.
@@ -64,6 +67,19 @@ class AppContainer(context: Context) {
         AuthRepository(database.accountDao())
     }
 
+    // ==================== BOOK ASSISTANT ====================
+
+    val groqService: GroqService by lazy {
+        GroqService()
+    }
+
+    val bookAssistantRepository: BookAssistantRepository by lazy {
+        BookAssistantRepository(
+            bookRepository = bookRepository,
+            groqService = groqService
+        )
+    }
+
     // ==================== 5 VIEWMODEL FACTORY ====================
 
     val userViewModelFactory: UserViewModelFactory by lazy {
@@ -88,5 +104,9 @@ class AppContainer(context: Context) {
 
     val authViewModelFactory: AuthViewModelFactory by lazy {
         AuthViewModelFactory(authRepository)
+    }
+
+    val bookAssistantViewModelFactory: BookAssistantViewModelFactory by lazy {
+        BookAssistantViewModelFactory(bookAssistantRepository)
     }
 }

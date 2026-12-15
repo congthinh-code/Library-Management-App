@@ -31,6 +31,7 @@ import com.example.library_management.ui.screen.*
 import com.example.library_management.ui.theme.LibraryManagementTheme
 import com.example.library_management.ui.viewmodel.AuthViewModel
 import com.example.library_management.ui.viewmodel.UserViewModel
+import com.example.library_management.ui.viewmodel.BookAssistantViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -96,11 +97,16 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(false)
                 }
 
+                var showAssistantScreen by remember {
+                    mutableStateOf(false)
+                }
+
                 // Reset điều hướng khi tài khoản thay đổi hoặc đăng xuất
                 LaunchedEffect(currentAccount) {
                     selectedTab = 0
                     selectedAdminTab = 0
                     showFavoriteScreen = false
+                    showAssistantScreen = false
                 }
 
                 when {
@@ -280,7 +286,7 @@ class MainActivity : ComponentActivity() {
 
                                 // Thanh điều hướng phía dưới
                                 bottomBar = {
-                                    if (!showFavoriteScreen) {
+                                    if (!showFavoriteScreen && !showAssistantScreen) {
                                         AppBottomNavigation(
                                             selectedTab = selectedTab,
                                             onTabSelected = {
@@ -296,10 +302,30 @@ class MainActivity : ComponentActivity() {
                                 when (selectedTab) {
 
                                     // Trang chủ
-                                    0 -> HomeScreen(
-                                        studentId = studentId,
-                                        modifier = Modifier.padding(innerPadding)
-                                    )
+                                    0 -> {
+                                        if (showAssistantScreen) {
+                                            val assistantViewModel: BookAssistantViewModel = viewModel(
+                                                key = "book_assistant",
+                                                factory = appContainer.bookAssistantViewModelFactory
+                                            )
+
+                                            BookAssistantScreen(
+                                                viewModel = assistantViewModel,
+                                                onBackClick = {
+                                                    showAssistantScreen = false
+                                                },
+                                                modifier = Modifier.padding(innerPadding)
+                                            )
+                                        } else {
+                                            HomeScreen(
+                                                studentId = studentId,
+                                                modifier = Modifier.padding(innerPadding),
+                                                onAssistantClick = {
+                                                    showAssistantScreen = true
+                                                }
+                                            )
+                                        }
+                                    }
 
                                     // Tìm kiếm
                                     1 -> SearchScreen(

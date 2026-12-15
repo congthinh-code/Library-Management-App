@@ -1,4 +1,3 @@
-
 package com.example.library_management.data.repository
 
 import com.example.library_management.data.local.dao.BookDao
@@ -6,6 +5,8 @@ import com.example.library_management.data.local.entity.BookEntity
 import com.example.library_management.data.model.Book
 import com.example.library_management.data.model.toBook
 import java.io.File
+import java.text.Normalizer
+import java.util.Locale
 
 /**
  * Repository trung gian cho dữ liệu sách.
@@ -176,4 +177,103 @@ class BookRepository(
             coverImage = book.coverImage?.trim()?.takeIf { it.isNotEmpty() }
         )
     }
+
+
+    suspend fun getBooksForAI(question: String): List<Book> {
+        val books = bookDao.getAllBooksForAI().map { it.toBook() }
+
+        val keywords = tokenizeText(question)
+            .filter { it !in AI_STOP_WORDS }
+            .distinct()
+
+        if (keywords.isEmpty()) return emptyList()
+
+        return books.mapNotNull { book ->
+            val titleWords = tokenizeText(book.title).toSet()
+            val authorWords = tokenizeText(book.author).toSet()
+            val categoryWords = tokenizeText(book.category).toSet()
+            val descriptionWords = tokenizeText(book.description).toSet()
+
+            var score = 0
+            var matchedKeywords = 0
+
+            keywords.forEach { keyword ->
+                var keywordMatched = false
+
+                if (keyword in titleWords) {
+                    score += 5
+                    keywordMatched = true
+                }
+
+                if (keyword in categoryWords) {
+                    score += 4
+                    keywordMatched = true
+                }
+
+                if (keyword in authorWords) {
+                    score += 3
+                    keywordMatched = true
+                }
+
+                if (keyword in descriptionWords) {
+                    score += 1
+                    keywordMatched = true
+                }
+
+                if (keywordMatched) {
+                    matchedKeywords++
+                }
+            }
+
+            val isRelevant = if (keywords.size == 1) {
+                score >= 3
+            } else {
+                matchedKeywords >= 2 && score >= 4
+            }
+
+            if (isRelevant) {
+                Triple(book, score, matchedKeywords)
+            } else {
+                null
+            }
+        }
+            .sortedWith(
+                compareByDescending<Triple<Book, Int, Int>> { it.second }
+                    .thenByDescending { it.third }
+            )
+            .take(5)
+            .map { it.first }
+    }
+
+
+
+    private fun normalizeText(text: String): String {
+        return Normalizer.normalize(
+            text.lowercase(Locale.ROOT),
+            Normalizer.Form.NFD
+        )
+            .replace(Regex("\\p{M}+"), "")
+            .replace('đ', 'd')
+    }
+
+    private fun tokenizeText(text: String): List<String> {
+        return normalizeText(text)
+            .split(Regex("[^\\p{L}\\p{N}]+"))
+            .filter { it.length >= 2 }
+    }
+
+
+
+    private val AI_STOP_WORDS = setOf(
+        "toi", "minh", "ban",
+        "muon", "tim", "cho",
+        "mot", "cuon", "sach",
+        "nao", "hay", "ve", "la",
+        "co", "khong", "gi",
+        "voi", "va", "cac", "nhung",
+        "thu", "vien", "hien", "tai",
+        "danh", "muc", "lien", "quan",
+        "den", "duoc", "khong"
+    )
+
 }

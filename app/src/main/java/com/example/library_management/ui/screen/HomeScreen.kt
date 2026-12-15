@@ -1,4 +1,3 @@
-
 package com.example.library_management.ui.screen
 
 import androidx.compose.foundation.layout.*
@@ -9,6 +8,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
 import android.widget.Toast
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.platform.LocalContext
@@ -26,7 +29,8 @@ import java.util.Calendar
 @Composable
 fun HomeScreen(
     studentId: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAssistantClick: () -> Unit = {}
 ) {
 
     val context = LocalContext.current
@@ -129,6 +133,50 @@ fun HomeScreen(
         }
 
         item { HomeBanner() }
+
+        item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onAssistantClick() },
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                ),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+
+                    Spacer(Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Trợ lý tư vấn sách AI",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = "Tìm sách phù hợp với nhu cầu của bạn",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
+                    Text(
+                        text = "›",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
 
         if (bookUiState.isLoading) {
             item {
