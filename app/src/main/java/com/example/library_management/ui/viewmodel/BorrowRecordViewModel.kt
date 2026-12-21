@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.library_management.data.local.entity.BorrowRecordEntity
 import com.example.library_management.data.model.BorrowStatus
 import com.example.library_management.data.repository.BorrowRecordRepository
+import com.example.library_management.data.local.entity.NotificationEntity
+import com.example.library_management.data.repository.NotificationRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,7 +27,8 @@ data class BorrowRecordUiState(
 )
 
 class BorrowRecordViewModel(
-    private val borrowRecordRepository: BorrowRecordRepository
+    private val borrowRecordRepository: BorrowRecordRepository,
+    private val notificationRepository: NotificationRepository
 ) : ViewModel() {
 
     // StateFlow nội bộ có thể chỉnh sửa, chỉ expose StateFlow bất biến ra ngoài
@@ -234,22 +237,30 @@ class BorrowRecordViewModel(
             }
 
             try {
-                borrowRecordRepository.borrowBook(record)
+                val insertedId = borrowRecordRepository.borrowBook(record)
 
-                _uiState.update { currentState ->
-                    currentState.copy(
-                        isLoading = false,
-                        successMessage = "Mượn sách thành công.",
-                        errorMessage = null,
-                        borrowActionResult = true
+                // Tạo thông báo sau khi mượn sách thành công.
+                notificationRepository.insertNotification(
+                    NotificationEntity(
+                        studentId = record.studentId.trim(),
+                        type = "BORROW",
+                        title = "Mượn sách thành công",
+                        message = "Bạn đã mượn sách thành công. Hãy chú ý hạn trả sách nhé!",
+                        relatedRecordId = insertedId.toInt()
                     )
-                }
+                )
 
                 val updatedRecords =
                     borrowRecordRepository.getAllBorrowRecords()
 
                 _uiState.update { currentState ->
-                    currentState.copy(borrowRecords = updatedRecords)
+                    currentState.copy(
+                        borrowRecords = updatedRecords,
+                        isLoading = false,
+                        successMessage = "Mượn sách thành công.",
+                        errorMessage = null,
+                        borrowActionResult = true
+                    )
                 }
 
             } catch (e: CancellationException) {
@@ -272,6 +283,7 @@ class BorrowRecordViewModel(
      * Thực hiện trả sách thông qua Repository.
      * Tải lại danh sách phiếu mượn sau khi trả thành công.
      */
+
     fun returnBook(recordId: Int) {
         viewModelScope.launch {
             _uiState.update { currentState ->
@@ -283,9 +295,27 @@ class BorrowRecordViewModel(
             }
 
             try {
-                val isReturned = borrowRecordRepository.returnBook(recordId)
+                // Thực hiện trả sách.
+                val isReturned =
+                    borrowRecordRepository.returnBook(recordId)
 
                 if (isReturned) {
+                    // Lấy thông tin phiếu mượn vừa trả.
+                    val returnedRecord =
+                        borrowRecordRepository.getBorrowRecordById(recordId)
+
+                    if (returnedRecord != null) {
+                        notificationRepository.insertNotification(
+                            NotificationEntity(
+                                studentId = returnedRecord.studentId,
+                                type = "RETURN",
+                                title = "Trả sách thành công",
+                                message = "Bạn đã trả sách thành công. Cảm ơn bạn đã sử dụng thư viện!",
+                                relatedRecordId = recordId
+                            )
+                        )
+                    }
+
                     val updatedRecords =
                         borrowRecordRepository.getAllBorrowRecords()
 
@@ -305,6 +335,7 @@ class BorrowRecordViewModel(
                         )
                     }
                 }
+
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -318,6 +349,7 @@ class BorrowRecordViewModel(
             }
         }
     }
+
 
     /**
      * Cập nhật phiếu mượn qua Repository, tải lại danh sách và cập nhật selectedRecord

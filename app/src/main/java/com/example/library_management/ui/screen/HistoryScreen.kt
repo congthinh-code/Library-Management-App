@@ -35,6 +35,7 @@ import com.example.library_management.ui.components.HistoryItemCard
 import com.example.library_management.LibraryManagementApplication
 import com.example.library_management.ui.viewmodel.BookViewModel
 import com.example.library_management.ui.viewmodel.BorrowRecordViewModel
+import com.example.library_management.ui.viewmodel.UserViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -42,7 +43,8 @@ import java.util.Locale
 @Composable
 fun HistoryScreen(
     studentId: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onNotificationClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -56,6 +58,16 @@ fun HistoryScreen(
     val bookViewModel: BookViewModel = viewModel(
         factory = appContainer.bookViewModelFactory
     )
+
+    val userViewModel: UserViewModel = viewModel(
+        factory = appContainer.userViewModelFactory
+    )
+
+    LaunchedEffect(studentId) {
+        userViewModel.getUserById(studentId)
+    }
+
+    val userUiState by userViewModel.uiState.collectAsState()
 
     val borrowRecordUiState by borrowRecordViewModel.uiState.collectAsState()
     val bookUiState by bookViewModel.uiState.collectAsState()
@@ -123,7 +135,9 @@ fun HistoryScreen(
             // Header ứng dụng
             item {
                 HomeHeader(
-                    subtitle = "Lịch Sử Mượn Sách"
+                    subtitle = "Lịch Sử Mượn Sách",
+                    avatarUrl = userUiState.selectedUser?.avatarUrl,
+                    onNotificationClick = onNotificationClick
                 )
             }
 

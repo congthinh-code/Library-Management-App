@@ -17,12 +17,14 @@ import com.example.library_management.data.local.dao.CategoryDao
 import com.example.library_management.data.local.dao.FavoriteDao
 import com.example.library_management.data.local.dao.UserDao
 import com.example.library_management.data.local.dao.AccountDao
+import com.example.library_management.data.local.dao.NotificationDao
 import com.example.library_management.data.local.entity.AccountEntity
 import com.example.library_management.data.local.entity.BookEntity
 import com.example.library_management.data.local.entity.BorrowRecordEntity
 import com.example.library_management.data.local.entity.CategoryEntity
 import com.example.library_management.data.local.entity.FavoriteEntity
 import com.example.library_management.data.local.entity.UserEntity
+import com.example.library_management.data.local.entity.NotificationEntity
 import com.example.library_management.data.model.BorrowStatus
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -62,6 +64,56 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `notifications` (
+                `notificationId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `studentId` TEXT NOT NULL,
+                `type` TEXT NOT NULL,
+                `title` TEXT NOT NULL,
+                `message` TEXT NOT NULL,
+                `createdAt` INTEGER NOT NULL,
+                `isRead` INTEGER NOT NULL,
+                `relatedRecordId` INTEGER,
+                FOREIGN KEY(`studentId`)
+                    REFERENCES `users`(`studentId`)
+                    ON UPDATE NO ACTION
+                    ON DELETE CASCADE
+            )
+            """.trimIndent()
+        )
+
+        db.execSQL(
+            """
+            CREATE INDEX IF NOT EXISTS
+            `index_notifications_studentId`
+            ON `notifications` (`studentId`)
+            """.trimIndent()
+        )
+
+        db.execSQL(
+            """
+            CREATE INDEX IF NOT EXISTS
+            `index_notifications_studentId_isRead`
+            ON `notifications` (`studentId`, `isRead`)
+            """.trimIndent()
+        )
+
+        db.execSQL(
+            """
+            CREATE INDEX IF NOT EXISTS
+            `index_notifications_studentId_relatedRecordId`
+            ON `notifications` (`studentId`, `relatedRecordId`)
+            """.trimIndent()
+        )
+    }
+}
+
+
 @Database(
     entities = [
         UserEntity::class,
@@ -69,9 +121,10 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         BookEntity::class,
         BorrowRecordEntity::class,
         FavoriteEntity::class,
-        AccountEntity::class
+        AccountEntity::class,
+        NotificationEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -83,6 +136,7 @@ abstract class LibraryDatabase : RoomDatabase() {
     abstract fun borrowRecordDao(): BorrowRecordDao
     abstract fun favoriteDao(): FavoriteDao
     abstract fun accountDao(): AccountDao
+    abstract fun notificationDao(): NotificationDao
 
     companion object {
         private const val TAG = "LibraryDatabaseSeed"
@@ -98,7 +152,10 @@ abstract class LibraryDatabase : RoomDatabase() {
                     LibraryDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3
+                    )
                     .addCallback(DatabaseSeedCallback())
                     .build()
 

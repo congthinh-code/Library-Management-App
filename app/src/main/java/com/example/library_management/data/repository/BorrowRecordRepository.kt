@@ -6,6 +6,7 @@ import com.example.library_management.data.local.entity.BorrowRecordEntity
 import com.example.library_management.data.model.BorrowStatus
 import com.example.library_management.data.local.dao.BookDao
 import com.example.library_management.data.local.database.LibraryDatabase
+import java.util.Calendar
 
 /**
  * Repository trung gian cho dữ liệu lịch sử mượn/trả sách,
@@ -41,6 +42,7 @@ class BorrowRecordRepository(
      * Lấy toàn bộ danh sách lịch sử mượn sách, giữ nguyên thứ tự borrowDate giảm dần.
      */
     suspend fun getAllBorrowRecords(): List<BorrowRecordEntity> {
+        updateOverdueRecords()
         return borrowRecordDao.getAllBorrowRecords()
     }
 
@@ -50,9 +52,13 @@ class BorrowRecordRepository(
      */
     suspend fun getBorrowRecordsByStudent(studentId: String): List<BorrowRecordEntity> {
         val trimmedStudentId = studentId.trim()
+
         if (trimmedStudentId.isEmpty()) {
             return emptyList()
         }
+
+        updateOverdueRecords()
+
         return borrowRecordDao.getBorrowRecordsByStudent(trimmedStudentId)
     }
 
@@ -61,8 +67,30 @@ class BorrowRecordRepository(
      * giữ nguyên thứ tự borrowDate giảm dần.
      */
     suspend fun getBorrowRecordsByStatus(status: BorrowStatus): List<BorrowRecordEntity> {
+        updateOverdueRecords()
+
         return borrowRecordDao.getBorrowRecordsByStatus(status)
     }
+
+
+    /**
+     * Tự động cập nhật trạng thái các phiếu mượn đã quá hạn.
+     *
+     * Quy tắc: chỉ quá hạn từ ngày tiếp theo sau hạn trả.
+     */
+    suspend fun updateOverdueRecords(): Int {
+        val calendar = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+
+        val todayStartMillis = calendar.timeInMillis
+
+        return borrowRecordDao.updateOverdueRecords(todayStartMillis)
+    }
+
 
     /**
      * Cập nhật bản ghi mượn sách sau khi kiểm tra recordId > 0 và các ràng buộc dữ liệu.

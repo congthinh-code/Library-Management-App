@@ -63,4 +63,22 @@ interface BorrowRecordDao {
      */
     @Delete
     suspend fun deleteBorrowRecord(record: BorrowRecordEntity): Int
+
+
+    /**
+     * Tự động chuyển các phiếu đang mượn sang trạng thái quá hạn.
+     *
+     * Chỉ cập nhật phiếu chưa trả và có hạn trả trước ngày hiện tại.
+     *
+     * @param todayStartMillis Thời điểm bắt đầu ngày hôm nay (00:00:00).
+     */
+    @Query("""
+        UPDATE borrow_records
+        SET status = 'OVERDUE'
+        WHERE status = 'BORROWING'
+        AND returnDate IS NULL
+        AND dueDate < :todayStartMillis
+    """)
+    suspend fun updateOverdueRecords(todayStartMillis: Long): Int
+
 }

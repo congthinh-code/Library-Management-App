@@ -41,10 +41,13 @@ import com.example.library_management.ui.components.RecentSearchSection
 import com.example.library_management.ui.components.SearchBarComponent
 import com.example.library_management.ui.viewmodel.CategoryViewModel
 import com.example.library_management.ui.viewmodel.BookViewModel
+import com.example.library_management.ui.viewmodel.UserViewModel
 
 @Composable
 fun SearchScreen(
-    modifier: Modifier = Modifier
+    studentId: String,
+    modifier: Modifier = Modifier,
+    onNotificationClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val activity = context as ComponentActivity
@@ -64,6 +67,19 @@ fun SearchScreen(
             appContainer.bookViewModelFactory
         )[BookViewModel::class.java]
     }
+
+    val userViewModel: UserViewModel = remember(activity, appContainer) {
+        ViewModelProvider(
+            activity,
+            appContainer.userViewModelFactory
+        )[UserViewModel::class.java]
+    }
+
+    LaunchedEffect(studentId) {
+        userViewModel.getUserById(studentId)
+    }
+
+    val userUiState by userViewModel.uiState.collectAsState()
 
     val bookUiState by bookViewModel.uiState.collectAsState()
 
@@ -102,7 +118,9 @@ fun SearchScreen(
         // Header ứng dụng
         item {
             HomeHeader(
-                subtitle = "Tìm Kiếm"
+                subtitle = "Tìm Kiếm",
+                avatarUrl = userUiState.selectedUser?.avatarUrl,
+                onNotificationClick = onNotificationClick
             )
         }
 

@@ -18,6 +18,8 @@ import com.example.library_management.ui.viewmodel.FavoriteViewModelFactory
 import com.example.library_management.ui.viewmodel.UserViewModelFactory
 import com.example.library_management.ui.viewmodel.AuthViewModelFactory
 import com.example.library_management.ui.viewmodel.BookAssistantViewModelFactory
+import com.example.library_management.data.repository.NotificationRepository
+import com.example.library_management.ui.viewmodel.NotificationViewModelFactory
 
 /**
  * Container quản lý khởi tạo thủ công (Manual DI) cho toàn bộ ứng dụng.
@@ -67,6 +69,10 @@ class AppContainer(context: Context) {
         AuthRepository(database.accountDao())
     }
 
+    val notificationRepository: NotificationRepository by lazy {
+        NotificationRepository(database.notificationDao())
+    }
+
     // ==================== BOOK ASSISTANT ====================
 
     val groqService: GroqService by lazy {
@@ -95,7 +101,10 @@ class AppContainer(context: Context) {
     }
 
     val borrowRecordViewModelFactory: BorrowRecordViewModelFactory by lazy {
-        BorrowRecordViewModelFactory(borrowRecordRepository)
+        BorrowRecordViewModelFactory(
+            borrowRecordRepository = borrowRecordRepository,
+            notificationRepository = notificationRepository
+        )
     }
 
     val favoriteViewModelFactory: FavoriteViewModelFactory by lazy {
@@ -108,5 +117,9 @@ class AppContainer(context: Context) {
 
     val bookAssistantViewModelFactory: BookAssistantViewModelFactory by lazy {
         BookAssistantViewModelFactory(bookAssistantRepository)
+    }
+
+    val notificationViewModelFactory: NotificationViewModelFactory by lazy {
+        NotificationViewModelFactory(notificationRepository)
     }
 }

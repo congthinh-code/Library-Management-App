@@ -20,12 +20,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import java.io.File
 
 @Composable
 fun ProfileHeaderCard(
     name: String,
     email: String,
     memberId: String,
+    avatarUrl: String?,
     onEditProfileClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -58,6 +63,12 @@ fun ProfileHeaderCard(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Avatar hình tròn đặt chính giữa phía trên
+                val context = LocalContext.current
+
+                val avatarFile = avatarUrl
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { File(context.filesDir, it) }
+
                 Box(
                     modifier = Modifier
                         .size(84.dp)
@@ -66,12 +77,21 @@ fun ProfileHeaderCard(
                         .border(4.dp, Color.White, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Person,
-                        contentDescription = "Avatar",
-                        tint = Color(0xFF006C45),
-                        modifier = Modifier.size(46.dp)
-                    )
+                    if (avatarFile != null && avatarFile.exists()) {
+                        AsyncImage(
+                            model = avatarFile,
+                            contentDescription = "Ảnh đại diện",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Person,
+                            contentDescription = "Avatar mặc định",
+                            tint = Color(0xFF006C45),
+                            modifier = Modifier.size(46.dp)
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))

@@ -32,6 +32,7 @@ import com.example.library_management.ui.theme.LibraryManagementTheme
 import com.example.library_management.ui.viewmodel.AuthViewModel
 import com.example.library_management.ui.viewmodel.UserViewModel
 import com.example.library_management.ui.viewmodel.BookAssistantViewModel
+import com.example.library_management.ui.viewmodel.NotificationViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -101,12 +102,17 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(false)
                 }
 
+                var showNotificationScreen by remember {
+                    mutableStateOf(false)
+                }
+
                 // Reset điều hướng khi tài khoản thay đổi hoặc đăng xuất
                 LaunchedEffect(currentAccount) {
                     selectedTab = 0
                     selectedAdminTab = 0
                     showFavoriteScreen = false
                     showAssistantScreen = false
+                    showNotificationScreen = false
                 }
 
                 when {
@@ -252,6 +258,11 @@ class MainActivity : ComponentActivity() {
 
                         val studentId = currentAccount.studentId
 
+                        val notificationViewModel: NotificationViewModel = viewModel(
+                            key = "notifications_$studentId",
+                            factory = appContainer.notificationViewModelFactory
+                        )
+
                         if (studentId.isNullOrBlank()) {
 
                             // Tài khoản chưa liên kết sinh viên
@@ -286,7 +297,10 @@ class MainActivity : ComponentActivity() {
 
                                 // Thanh điều hướng phía dưới
                                 bottomBar = {
-                                    if (!showFavoriteScreen && !showAssistantScreen) {
+                                    if (!showFavoriteScreen &&
+                                        !showAssistantScreen &&
+                                        !showNotificationScreen
+                                    ) {
                                         AppBottomNavigation(
                                             selectedTab = selectedTab,
                                             onTabSelected = {
@@ -303,46 +317,105 @@ class MainActivity : ComponentActivity() {
 
                                     // Trang chủ
                                     0 -> {
-                                        if (showAssistantScreen) {
-                                            val assistantViewModel: BookAssistantViewModel = viewModel(
-                                                key = "book_assistant",
-                                                factory = appContainer.bookAssistantViewModelFactory
-                                            )
+                                        when {
+                                            showNotificationScreen -> {
+                                                NotificationScreen(
+                                                    studentId = studentId,
+                                                    viewModel = notificationViewModel,
+                                                    onBackClick = {
+                                                        showNotificationScreen = false
+                                                    },
+                                                    modifier = Modifier.padding(innerPadding)
+                                                )
+                                            }
 
-                                            BookAssistantScreen(
-                                                viewModel = assistantViewModel,
+                                            showAssistantScreen -> {
+                                                val assistantViewModel: BookAssistantViewModel = viewModel(
+                                                    key = "book_assistant",
+                                                    factory = appContainer.bookAssistantViewModelFactory
+                                                )
+
+                                                BookAssistantScreen(
+                                                    viewModel = assistantViewModel,
+                                                    onBackClick = {
+                                                        showAssistantScreen = false
+                                                    },
+                                                    modifier = Modifier.padding(innerPadding)
+                                                )
+                                            }
+
+                                            else -> {
+                                                HomeScreen(
+                                                    studentId = studentId,
+                                                    modifier = Modifier.padding(innerPadding),
+                                                    onAssistantClick = {
+                                                        showAssistantScreen = true
+                                                    },
+                                                    onNotificationClick = {
+                                                        showNotificationScreen = true
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    // Tìm kiếm
+                                    1 -> {
+                                        if (showNotificationScreen) {
+                                            NotificationScreen(
+                                                studentId = studentId,
+                                                viewModel = notificationViewModel,
                                                 onBackClick = {
-                                                    showAssistantScreen = false
+                                                    showNotificationScreen = false
                                                 },
                                                 modifier = Modifier.padding(innerPadding)
                                             )
                                         } else {
-                                            HomeScreen(
+                                            SearchScreen(
                                                 studentId = studentId,
                                                 modifier = Modifier.padding(innerPadding),
-                                                onAssistantClick = {
-                                                    showAssistantScreen = true
+                                                onNotificationClick = {
+                                                    showNotificationScreen = true
                                                 }
                                             )
                                         }
                                     }
 
-                                    // Tìm kiếm
-                                    1 -> SearchScreen(
-                                        modifier = Modifier.padding(innerPadding)
-                                    )
 
-                                    // Lịch sử mượn sách
-                                    2 -> HistoryScreen(
-                                        studentId = studentId,
-                                        modifier = Modifier.padding(innerPadding)
-                                    )
+// Lịch sử mượn sách
+                                    2 -> {
+                                        if (showNotificationScreen) {
+                                            NotificationScreen(
+                                                studentId = studentId,
+                                                viewModel = notificationViewModel,
+                                                onBackClick = {
+                                                    showNotificationScreen = false
+                                                },
+                                                modifier = Modifier.padding(innerPadding)
+                                            )
+                                        } else {
+                                            HistoryScreen(
+                                                studentId = studentId,
+                                                modifier = Modifier.padding(innerPadding),
+                                                onNotificationClick = {
+                                                    showNotificationScreen = true
+                                                }
+                                            )
+                                        }
+                                    }
 
-                                    // Cá nhân và yêu thích
+// Cá nhân và yêu thích
                                     3 -> {
-
-                                        if (showFavoriteScreen) {
-
+                                        if (showNotificationScreen) {
+                                            NotificationScreen(
+                                                studentId = studentId,
+                                                viewModel = notificationViewModel,
+                                                onBackClick = {
+                                                    showNotificationScreen = false
+                                                },
+                                                modifier = Modifier.padding(innerPadding)
+                                            )
+                                        } else if (showFavoriteScreen) {
                                             FavoriteScreen(
                                                 studentId = studentId,
                                                 onBackClick = {
@@ -350,9 +423,7 @@ class MainActivity : ComponentActivity() {
                                                 },
                                                 modifier = Modifier.padding(innerPadding)
                                             )
-
                                         } else {
-
                                             PersonalScreen(
                                                 studentId = studentId,
                                                 themeMode = themeMode,
@@ -362,23 +433,23 @@ class MainActivity : ComponentActivity() {
                                                         .putString("theme_mode", newMode)
                                                         .apply()
                                                 },
-
                                                 onHistoryClick = {
                                                     selectedTab = 2
                                                 },
-
                                                 onFavoriteClick = {
                                                     showFavoriteScreen = true
                                                 },
-
                                                 onLogoutClick = {
                                                     authViewModel.logout()
                                                 },
-
+                                                onNotificationClick = {
+                                                    showNotificationScreen = true
+                                                },
                                                 modifier = Modifier.padding(innerPadding)
                                             )
                                         }
                                     }
+
                                 }
                             }
                         }

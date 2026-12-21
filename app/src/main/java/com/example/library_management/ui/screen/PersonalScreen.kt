@@ -45,6 +45,7 @@ fun PersonalScreen(
     onHistoryClick: () -> Unit = {},
     onFavoriteClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {},
+    onNotificationClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -59,6 +60,10 @@ fun PersonalScreen(
     val userUiState by userViewModel.uiState.collectAsState()
 
     var showSettingsDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var showEditProfileDialog by remember {
         mutableStateOf(false)
     }
 
@@ -83,7 +88,9 @@ fun PersonalScreen(
             // 1. Header ứng dụng
             item {
                 HomeHeader(
-                    subtitle = "Cá Nhân"
+                    subtitle = "Cá Nhân",
+                    avatarUrl = currentUser?.avatarUrl,
+                    onNotificationClick = onNotificationClick
                 )
             }
 
@@ -112,7 +119,12 @@ fun PersonalScreen(
                     name = currentUser?.fullName ?: "Đang tải thông tin...",
                     email = currentUser?.email ?: "",
                     memberId = currentUser?.studentId ?: studentId,
-                    onEditProfileClick = { }
+                    avatarUrl = currentUser?.avatarUrl,
+                    onEditProfileClick = {
+                        if (currentUser != null) {
+                            showEditProfileDialog = true
+                        }
+                    }
                 )
             }
 
@@ -331,4 +343,19 @@ fun PersonalScreen(
             )
         }
     }
+
+
+    if (showEditProfileDialog && currentUser != null) {
+        EditProfileDialog(
+            user = currentUser,
+            isLoading = userUiState.isLoading,
+            onDismiss = {
+                showEditProfileDialog = false
+            },
+            onSave = { updatedUser ->
+                userViewModel.updateUser(updatedUser)
+            }
+        )
+    }
+
 }

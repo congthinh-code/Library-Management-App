@@ -14,10 +14,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Context
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import java.io.File
 
 @Composable
 fun HomeHeader(
     subtitle: String = "Trang Chủ",
+    avatarUrl: String? = null,
     onNotificationClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -74,18 +80,33 @@ fun HomeHeader(
                 )
             }
 
+            val context = LocalContext.current
+
+            val avatarFile = avatarUrl
+                ?.takeIf { it.isNotBlank() }
+                ?.let { File(context.filesDir, it) }
+
             Box(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(Color.LightGray),
+                    .background(Color(0xFFD6EFE4)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "Đ",
-                    fontWeight = FontWeight.Bold,
-                    color = Color.DarkGray
-                )
+                if (avatarFile != null && avatarFile.exists()) {
+                    AsyncImage(
+                        model = avatarFile,
+                        contentDescription = "Ảnh đại diện",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text(
+                        text = "Đ",
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF006C45)
+                    )
+                }
             }
         }
     }

@@ -20,9 +20,11 @@ import com.example.library_management.data.model.Book
 import com.example.library_management.data.local.entity.FavoriteEntity
 import com.example.library_management.ui.components.*
 import com.example.library_management.ui.viewmodel.BookViewModel
+import com.example.library_management.ui.viewmodel.UserViewModel
 import com.example.library_management.ui.viewmodel.FavoriteViewModel
 import com.example.library_management.ui.viewmodel.BorrowRecordViewModel
 import com.example.library_management.data.local.entity.BorrowRecordEntity
+import com.example.library_management.ui.viewmodel.NotificationViewModel
 import com.example.library_management.data.model.BorrowStatus
 import java.util.Calendar
 
@@ -30,7 +32,8 @@ import java.util.Calendar
 fun HomeScreen(
     studentId: String,
     modifier: Modifier = Modifier,
-    onAssistantClick: () -> Unit = {}
+    onAssistantClick: () -> Unit = {},
+    onNotificationClick: () -> Unit = {}
 ) {
 
     val context = LocalContext.current
@@ -54,10 +57,30 @@ fun HomeScreen(
         factory = appContainer.borrowRecordViewModelFactory
     )
 
+    val userViewModel: UserViewModel = viewModel(
+        factory = appContainer.userViewModelFactory
+    )
+
+    val notificationViewModel: NotificationViewModel = viewModel(
+        factory = appContainer.notificationViewModelFactory
+    )
+
+    val notificationUiState by notificationViewModel.uiState.collectAsState()
+
+    val userUiState by userViewModel.uiState.collectAsState()
+
     val borrowUiState by borrowRecordViewModel.uiState.collectAsState()
 
     LaunchedEffect(studentId) {
         favoriteViewModel.loadFavorites(studentId)
+    }
+
+    LaunchedEffect(studentId) {
+        userViewModel.getUserById(studentId)
+    }
+
+    LaunchedEffect(studentId) {
+        notificationViewModel.loadNotifications(studentId)
     }
 
     var searchText by remember { mutableStateOf("") }
@@ -123,7 +146,12 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
-        item { HomeHeader() }
+        item {
+            HomeHeader(
+                avatarUrl = userUiState.selectedUser?.avatarUrl,
+                onNotificationClick = onNotificationClick
+            )
+        }
 
         item {
             SearchBarComponent(
