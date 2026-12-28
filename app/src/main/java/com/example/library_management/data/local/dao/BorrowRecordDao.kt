@@ -8,6 +8,7 @@ import androidx.room.Query
 import androidx.room.Update
 import com.example.library_management.data.local.entity.BorrowRecordEntity
 import com.example.library_management.data.model.BorrowStatus
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Data Access Object (DAO) cho bảng "borrow_records".
@@ -81,4 +82,51 @@ interface BorrowRecordDao {
     """)
     suspend fun updateOverdueRecords(todayStartMillis: Long): Int
 
+    /**
+     * Theo dõi liên tục danh sách phiếu mượn của một sinh viên.
+     * Tự động phát dữ liệu mới khi bảng borrow_records thay đổi.
+     */
+    @Query("""
+    SELECT * FROM borrow_records
+    WHERE studentId = :studentId
+    ORDER BY borrowDate DESC
+""")
+    fun observeBorrowRecordsByStudent(
+        studentId: String
+    ): Flow<List<BorrowRecordEntity>>
+
+    // Lấy các lượt mượn chưa trả
+    @Query("""
+    SELECT * FROM borrow_records
+    WHERE returnDate IS NULL
+    AND status IN ('BORROWING', 'OVERDUE')
+""")
+    suspend fun getUnreturnedBorrowRecords(): List<BorrowRecordEntity>
+
+    // Đánh dấu đã gửi nhắc trước hạn 2 ngày
+    @Query("""
+    UPDATE borrow_records
+    SET reminder2DaysSent = 1
+    WHERE recordId = :recordId
+    AND reminder2DaysSent = 0
+""")
+    suspend fun markReminder2DaysSent(recordId: Int): Int
+
+    // Đánh dấu đã gửi nhắc trước hạn 1 ngày
+    @Query("""
+    UPDATE borrow_records
+    SET reminder1DaySent = 1
+    WHERE recordId = :recordId
+    AND reminder1DaySent = 0
+""")
+    suspend fun markReminder1DaySent(recordId: Int): Int
+
+    // Đánh dấu đã gửi thông báo quá hạn
+    @Query("""
+    UPDATE borrow_records
+    SET overdueReminderSent = 1
+    WHERE recordId = :recordId
+    AND overdueReminderSent = 0
+""")
+    suspend fun markOverdueReminderSent(recordId: Int): Int
 }

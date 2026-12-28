@@ -36,6 +36,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.library_management.ui.components.*
 import com.example.library_management.LibraryManagementApplication
 import com.example.library_management.ui.viewmodel.UserViewModel
+import com.example.library_management.ui.viewmodel.BorrowRecordViewModel
 
 @Composable
 fun PersonalScreen(
@@ -57,6 +58,12 @@ fun PersonalScreen(
         factory = appContainer.userViewModelFactory
     )
 
+    val borrowRecordViewModel: BorrowRecordViewModel = viewModel(
+        factory = appContainer.borrowRecordViewModelFactory
+    )
+
+    val borrowRecordUiState by borrowRecordViewModel.uiState.collectAsState()
+
     val userUiState by userViewModel.uiState.collectAsState()
 
     var showSettingsDialog by remember {
@@ -69,6 +76,7 @@ fun PersonalScreen(
 
     LaunchedEffect(studentId) {
         userViewModel.getUserById(studentId)
+        borrowRecordViewModel.observeStudentStats(studentId)
     }
 
     val currentUser = userUiState.selectedUser
@@ -131,9 +139,9 @@ fun PersonalScreen(
             // 4. Thống kê thư viện
             item {
                 LibraryStatsCard(
-                    borrowedCount = 12,
-                    borrowingCount = 2,
-                    readCount = 8
+                    borrowedCount = borrowRecordUiState.borrowedCount,
+                    borrowingCount = borrowRecordUiState.borrowingCount,
+                    readCount = borrowRecordUiState.readCount
                 )
             }
 

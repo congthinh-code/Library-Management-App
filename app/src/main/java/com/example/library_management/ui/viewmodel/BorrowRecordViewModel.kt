@@ -23,7 +23,12 @@ data class BorrowRecordUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null,
-    val borrowActionResult: Boolean? = null
+    val borrowActionResult: Boolean? = null,
+
+    // Thống kê mượn sách của sinh viên
+    val borrowedCount: Int = 0,
+    val borrowingCount: Int = 0,
+    val readCount: Int = 0
 )
 
 class BorrowRecordViewModel(
@@ -460,6 +465,48 @@ class BorrowRecordViewModel(
     fun clearBorrowActionResult() {
         _uiState.update { currentState ->
             currentState.copy(borrowActionResult = null)
+        }
+    }
+
+    /**
+     * Theo dõi và cập nhật thống kê mượn sách của sinh viên.
+     */
+    fun observeStudentStats(studentId: String) {
+        viewModelScope.launch {
+            try {
+                borrowRecordRepository
+                    .observeBorrowRecordsByStudent(studentId)
+                    .collect { records ->
+
+                        val borrowedCount = records.size
+
+                        val borrowingCount = records.count {
+                            it.status == BorrowStatus.BORROWING ||
+                                    it.status == BorrowStatus.OVERDUE
+                        }
+
+                        val readCount = records.count {
+                            it.status == BorrowStatus.RETURNED
+                        }
+
+                        _uiState.update { currentState ->
+                            currentState.copy(
+                                borrowedCount = borrowedCount,
+                                borrowingCount = borrowingCount,
+                                readCount = readCount
+                            )
+                        }
+                    }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        errorMessage = e.localizedMessage
+                            ?: "Không thể tải thống kê mượn sách."
+                    )
+                }
+            }
         }
     }
 }

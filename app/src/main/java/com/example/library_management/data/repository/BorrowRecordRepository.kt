@@ -7,6 +7,10 @@ import com.example.library_management.data.model.BorrowStatus
 import com.example.library_management.data.local.dao.BookDao
 import com.example.library_management.data.local.database.LibraryDatabase
 import java.util.Calendar
+import kotlinx.coroutines.flow.Flow
+import java.time.Instant
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /**
  * Repository trung gian cho dữ liệu lịch sử mượn/trả sách,
@@ -185,24 +189,41 @@ class BorrowRecordRepository(
                 ?: return@withTransaction false
 
             // Không cho phép trả lại sách đã trả.
-            if (record.returnDate != null ||
+            if (
+                record.returnDate != null ||
                 record.status == BorrowStatus.RETURNED
             ) {
                 return@withTransaction false
             }
 
-            val returnedRecord = record.copy(
-                returnDate = System.currentTimeMillis(),
-                status = BorrowStatus.RETURNED
+            // Ghi nhận thời điểm trả sách.
+            val returnedAt = System.currentTimeMillis()
+
+            // Tính tiền phạt dựa trên số ngày quá hạn.
+            val fineAmount = calculateFine(
+                dueDate = record.dueDate,
+                returnDate = returnedAt
             )
 
-            val updatedRows = borrowRecordDao.updateBorrowRecord(returnedRecord)
+            // Cập nhật thông tin bản ghi mượn.
+            val returnedRecord = record.copy(
+                returnDate = returnedAt,
+                status = BorrowStatus.RETURNED,
+                fineAmount = fineAmount,
+                finePaid = false,
+                finePaidAt = null
+            )
+
+            val updatedRows =
+                borrowRecordDao.updateBorrowRecord(returnedRecord)
 
             if (updatedRows == 0) {
                 return@withTransaction false
             }
 
-            val increasedRows = bookDao.increaseAvailableQuantity(record.bookId)
+            // Tăng số lượng sách khả dụng.
+            val increasedRows =
+                bookDao.increaseAvailableQuantity(record.bookId)
 
             check(increasedRows > 0) {
                 "Không thể cập nhật số lượng sách khả dụng."
@@ -210,5 +231,48 @@ class BorrowRecordRepository(
 
             true
         }
+    }
+
+    /**
+     * Theo dõi liên tục lịch sử mượn sách của một sinh viên.
+     */
+    suspend fun observeBorrowRecordsByStudent(
+        studentId: String
+    ): Flow<List<BorrowRecordEntity>> {
+
+        val trimmedStudentId = studentId.trim()
+
+        require(trimmedStudentId.isNotEmpty()) {
+            "Mã sinh viên không được để trống."
+        }
+
+        // Cập nhật phiếu quá hạn trước khi bắt đầu theo dõi.
+        updateOverdueRecords()
+
+        return borrowRecordDao.observeBorrowRecordsByStudent(
+            trimmedStudentId
+        )
+    }
+
+    private fun calculateFine(
+        dueDate: Long,
+        returnDate: Long
+    ): Long {
+        val zoneId = ZoneId.systemDefault()
+
+        val dueLocalDate = Instant.ofEpochMilli(dueDate)
+            .atZone(zoneId)
+            .toLocalDate()
+
+        val returnLocalDate = Instant.ofEpochMilli(returnDate)
+            .atZone(zoneId)
+            .toLocalDate()
+
+        val overdueDays = ChronoUnit.DAYS.between(
+            dueLocalDate,
+            returnLocalDate
+        ).coerceAtLeast(0)
+
+        return overdueDays * 2_000L
     }
 }

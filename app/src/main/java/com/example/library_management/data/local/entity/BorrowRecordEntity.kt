@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import androidx.room.ColumnInfo
 import com.example.library_management.data.model.BorrowStatus
 
 /**
@@ -39,5 +40,25 @@ data class BorrowRecordEntity(
     val borrowDate: Long,           // Ngày mượn (Lưu dưới dạng Timestamp Long)
     val dueDate: Long,              // Hạn trả (Lưu dưới dạng Timestamp Long)
     val returnDate: Long?,          // Ngày trả thực tế (Timestamp Long, cho phép null nếu chưa trả)
-    val status: BorrowStatus        // Trạng thái mượn (Sử dụng enum BorrowStatus sẵn có)
+    val status: BorrowStatus,
+
+    // Thông tin tiền phạt
+    @ColumnInfo(defaultValue = "0")
+    val fineAmount: Long = 0L,
+
+    @ColumnInfo(defaultValue = "0")
+    val finePaid: Boolean = false,
+
+    val finePaidAt: Long? = null,
+
+    // Trạng thái gửi thông báo nhắc hạn
+    @ColumnInfo(defaultValue = "0")
+    val reminder2DaysSent: Boolean = false,
+
+    @ColumnInfo(defaultValue = "0")
+    val reminder1DaySent: Boolean = false,
+
+    @ColumnInfo(defaultValue = "0")
+    val overdueReminderSent: Boolean = false
+
 )

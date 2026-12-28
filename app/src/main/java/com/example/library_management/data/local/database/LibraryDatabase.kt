@@ -113,6 +113,50 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            ALTER TABLE borrow_records
+            ADD COLUMN fineAmount INTEGER NOT NULL DEFAULT 0
+            """.trimIndent()
+        )
+
+        db.execSQL(
+            """
+            ALTER TABLE borrow_records
+            ADD COLUMN finePaid INTEGER NOT NULL DEFAULT 0
+            """.trimIndent()
+        )
+
+        db.execSQL(
+            """
+            ALTER TABLE borrow_records
+            ADD COLUMN finePaidAt INTEGER
+            """.trimIndent()
+        )
+    }
+}
+
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+
+        db.execSQL("""
+            ALTER TABLE borrow_records
+            ADD COLUMN reminder2DaysSent INTEGER NOT NULL DEFAULT 0
+        """.trimIndent())
+
+        db.execSQL("""
+            ALTER TABLE borrow_records
+            ADD COLUMN reminder1DaySent INTEGER NOT NULL DEFAULT 0
+        """.trimIndent())
+
+        db.execSQL("""
+            ALTER TABLE borrow_records
+            ADD COLUMN overdueReminderSent INTEGER NOT NULL DEFAULT 0
+        """.trimIndent())
+    }
+}
 
 @Database(
     entities = [
@@ -124,7 +168,7 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         AccountEntity::class,
         NotificationEntity::class
     ],
-    version = 3,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -154,7 +198,9 @@ abstract class LibraryDatabase : RoomDatabase() {
                 )
                     .addMigrations(
                         MIGRATION_1_2,
-                        MIGRATION_2_3
+                        MIGRATION_2_3,
+                        MIGRATION_3_4,
+                        MIGRATION_4_5
                     )
                     .addCallback(DatabaseSeedCallback())
                     .build()
@@ -243,6 +289,38 @@ abstract class LibraryDatabase : RoomDatabase() {
                 CategoryEntity(
                     name = "Công nghệ thông tin",
                     description = "Kiến thức tổng quan về khoa học máy tính, hệ thống và công nghệ thông tin"
+                ),
+                CategoryEntity(
+                    name = "Tiểu thuyết",
+                    description = "Các tác phẩm văn học có cốt truyện, nhân vật và nội dung phản ánh đời sống, xã hội."
+                ),
+                CategoryEntity(
+                    name = "Truyện ngắn – Tản văn",
+                    description = "Các tác phẩm truyện ngắn, tản văn và văn xuôi ngắn với nội dung đa dạng."
+                ),
+                CategoryEntity(
+                    name = "Light Novel",
+                    description = "Các tác phẩm tiểu thuyết nhẹ, thường có phong cách kể chuyện hiện đại và hình minh họa."
+                ),
+                CategoryEntity(
+                    name = "Câu chuyện cuộc đời",
+                    description = "Sách về tiểu sử, tự truyện, hồi ký và những câu chuyện truyền cảm hứng từ cuộc đời con người."
+                ),
+                CategoryEntity(
+                    name = "Chính trị",
+                    description = "Sách về chính trị, tư tưởng, quan hệ quốc tế và các vấn đề chính trị - xã hội."
+                ),
+                CategoryEntity(
+                    name = "Tâm lý",
+                    description = "Sách về tâm lý học, cảm xúc, hành vi, tư duy và phát triển bản thân."
+                ),
+                CategoryEntity(
+                    name = "Tiếng Anh",
+                    description = "Giáo trình và tài liệu học tiếng Anh, bao gồm từ vựng, ngữ pháp, giao tiếp và luyện thi."
+                ),
+                CategoryEntity(
+                    name = "Tiếng Nhật",
+                    description = "Giáo trình và tài liệu học tiếng Nhật, bao gồm từ vựng, ngữ pháp, giao tiếp và luyện thi."
                 )
             )
 
@@ -443,7 +521,153 @@ abstract class LibraryDatabase : RoomDatabase() {
                     coverImage = null,
                     totalQuantity = 8,
                     availableQuantity = 5
+                ),
+
+                SeedBookSpec(
+                    bookId = 125,
+                    categoryName = "Tiểu thuyết",
+                    title = "Mắt biếc",
+                    author = "Nguyễn Nhật Ánh",
+                    publisher = "NXB Trẻ",
+                    publishYear = 2026,
+                    description = "Tiểu thuyết kể về tình cảm trong sáng, đơn phương và những ký ức tuổi học trò của Ngạn dành cho Hà Lan. Tác phẩm khai thác tình yêu, tuổi thơ và sự trưởng thành.",
+                    coverImage = null,
+                    totalQuantity = 5,
+                    availableQuantity = 5
+                ),
+                SeedBookSpec(
+                    bookId = 126,
+                    categoryName = "Tiểu thuyết",
+                    title = "Mưa đỏ",
+                    author = "Chu Lai",
+                    publisher = "NXB Quân đội nhân dân",
+                    publishYear = 2025,
+                    description = "Tiểu thuyết viết về chiến tranh, người lính và sự hy sinh trong cuộc chiến bảo vệ Thành cổ Quảng Trị. Tác phẩm khắc họa tinh thần chiến đấu, tình đồng đội và khát vọng hòa bình.",
+                    coverImage = null,
+                    totalQuantity = 5,
+                    availableQuantity = 5
+                ),
+                SeedBookSpec(
+                    bookId = 115,
+                    categoryName = "Tiểu thuyết",
+                    title = "Cảm ơn người lớn",
+                    author = "Nguyễn Nhật Ánh",
+                    publisher = "NXB Trẻ",
+                    publishYear = 2018,
+                    description = "Tác phẩm kể về thế giới tuổi thơ với những tình bạn, kỷ niệm và góc nhìn hồn nhiên về cuộc sống. Cuốn sách gợi nhắc người đọc trân trọng những điều giản dị.",
+                    coverImage = null,
+                    totalQuantity = 5,
+                    availableQuantity = 5
+                ),
+                SeedBookSpec(
+                    bookId = 116,
+                    categoryName = "Truyện ngắn – Tản văn",
+                    title = "Chí Phèo",
+                    author = "Nam Cao",
+                    publisher = "NXB Văn học",
+                    publishYear = 2017,
+                    description = "Tác phẩm văn học hiện thực nổi tiếng của Nam Cao, phản ánh bi kịch của người nông dân bị tha hóa trong xã hội cũ và khát vọng được sống lương thiện.",
+                    coverImage = null,
+                    totalQuantity = 5,
+                    availableQuantity = 5
+                ),
+                SeedBookSpec(
+                    bookId = 117,
+                    categoryName = "Truyện ngắn – Tản văn",
+                    title = "Giao thừa",
+                    author = "Nguyễn Ngọc Tư",
+                    publisher = "NXB Trẻ",
+                    publishYear = 2019,
+                    description = "Tập truyện mang phong cách văn chương Nguyễn Ngọc Tư, khai thác những phận người bình dị, tình cảm gia đình, nỗi niềm và những góc khuất trong đời sống.",
+                    coverImage = null,
+                    totalQuantity = 5,
+                    availableQuantity = 5
+                ),
+                SeedBookSpec(
+                    bookId = 118,
+                    categoryName = "Truyện ngắn – Tản văn",
+                    title = "Yên",
+                    author = "Lê Đỗ Quỳnh Hương",
+                    publisher = "NXB Trẻ",
+                    publishYear = 2018,
+                    description = "Cuốn sách chia sẻ những suy ngẫm về sự bình an, cách nhìn nhận cuộc sống và hành trình tìm kiếm sự cân bằng trong tâm hồn.",
+                    coverImage = null,
+                    totalQuantity = 5,
+                    availableQuantity = 5
+                ),
+                SeedBookSpec(
+                    bookId = 119,
+                    categoryName = "Light Novel",
+                    title = "Đứa con của thời tiết",
+                    author = "Makoto Shinkai",
+                    publisher = "NXB Hà Nội",
+                    publishYear = 2021,
+                    description = "Câu chuyện xoay quanh Hodaka và Hina, một cô gái có khả năng điều khiển thời tiết. Tác phẩm kết hợp tình yêu tuổi trẻ, yếu tố kỳ ảo và những lựa chọn giữa con người với thiên nhiên.",
+                    coverImage = null,
+                    totalQuantity = 5,
+                    availableQuantity = 5
+                ),
+                SeedBookSpec(
+                    bookId = 120,
+                    categoryName = "Light Novel",
+                    title = "Nàng thợ may tinh linh",
+                    author = "Zeroki, minh họa Takeoka Miho",
+                    publisher = "NXB Hà Nội",
+                    publishYear = 2023,
+                    description = "Tác phẩm thuộc thể loại giả tưởng, xoay quanh thế giới tinh linh và nghề may, kết hợp các yếu tố phiêu lưu, phép thuật và những mối quan hệ giữa các nhân vật.",
+                    coverImage = null,
+                    totalQuantity = 5,
+                    availableQuantity = 5
+                ),
+                SeedBookSpec(
+                    bookId = 121,
+                    categoryName = "Light Novel",
+                    title = "5 centimet trên giây",
+                    author = "Makoto Shinkai",
+                    publisher = "NXB Hồng Đức",
+                    publishYear = 2026,
+                    description = "Câu chuyện về tình cảm, khoảng cách và sự trưởng thành của hai con người qua thời gian. Tác phẩm gợi lên nỗi nhớ, những ký ức tuổi trẻ và sự thay đổi trong cuộc sống.",
+                    coverImage = null,
+                    totalQuantity = 5,
+                    availableQuantity = 5
+                ),
+                SeedBookSpec(
+                    bookId = 122,
+                    categoryName = "Câu chuyện cuộc đời",
+                    title = "Người thầy",
+                    author = "Nguyễn Chí Vịnh",
+                    publisher = "NXB Quân đội nhân dân",
+                    publishYear = 2023,
+                    description = "Tác phẩm thuộc nhóm sách về con người và cuộc đời, gợi mở những suy ngẫm về vai trò người thầy, sự dìu dắt, tri thức và những giá trị trong hành trình trưởng thành.",
+                    coverImage = null,
+                    totalQuantity = 5,
+                    availableQuantity = 5
+                ),
+                SeedBookSpec(
+                    bookId = 123,
+                    categoryName = "Câu chuyện cuộc đời",
+                    title = "Hành trình vì hòa bình",
+                    author = "Nguyễn Chí Vịnh",
+                    publisher = "NXB Quân đội nhân dân",
+                    publishYear = 2025,
+                    description = "Tác phẩm đề cập đến hành trình đóng góp cho hòa bình, tinh thần trách nhiệm, hoạt động đối ngoại và khát vọng xây dựng một thế giới ổn định, hợp tác.",
+                    coverImage = null,
+                    totalQuantity = 5,
+                    availableQuantity = 5
+                ),
+                SeedBookSpec(
+                    bookId = 124,
+                    categoryName = "Câu chuyện cuộc đời",
+                    title = "Lời từ biệt bầu trời",
+                    author = "Đinh Lê Hương",
+                    publisher = "NXB Phụ nữ Việt Nam",
+                    publishYear = 2025,
+                    description = "Cuốn sách mang chủ đề về con người, cuộc đời và những suy ngẫm trước các biến cố, sự chia xa và giá trị của những điều bình dị trong cuộc sống.",
+                    coverImage = null,
+                    totalQuantity = 5,
+                    availableQuantity = 5
                 )
+
             )
 
             // 3. Kiểm tra từng bookId và chỉ thêm sách chưa tồn tại
@@ -477,7 +701,9 @@ abstract class LibraryDatabase : RoomDatabase() {
 
             // 3.1. Cập nhật ảnh bìa cho 12 sách mẫu
             // Chỉ cập nhật nếu coverImage đang NULL hoặc rỗng.
+
             val seedBookCovers = mapOf(
+                // 12 sách CNTT hiện có
                 101 to "book_clean_code",
                 102 to "book_pragmatic_programmer",
                 103 to "book_effective_java",
@@ -489,8 +715,29 @@ abstract class LibraryDatabase : RoomDatabase() {
                 109 to "book_grokking_algorithms",
                 110 to "book_database_system",
                 111 to "book_learning_sql",
-                112 to "book_computer_science"
+                112 to "book_computer_science",
+
+                // Tiểu thuyết
+                125 to "book_mat_biec",
+                126 to "book_mua_do",
+                115 to "book_cam_on_nguoi_lon",
+
+                // Truyện ngắn – Tản văn
+                116 to "book_chi_pheo",
+                117 to "book_giao_thua",
+                118 to "book_yen",
+
+                // Light Novel
+                119 to "book_dua_con_cua_thoi_tiet",
+                120 to "book_nang_tho_may_tinh_linh",
+                121 to "book_5_centimet_tren_giay",
+
+                // Câu chuyện cuộc đời
+                122 to "book_nguoi_thay",
+                123 to "book_hanh_trinh_vi_hoa_binh",
+                124 to "book_loi_tu_biet_bau_troi"
             )
+
 
             for ((bookId, coverImage) in seedBookCovers) {
                 val updatedRows = bookDao.updateBookCover(

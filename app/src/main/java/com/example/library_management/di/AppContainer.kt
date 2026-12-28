@@ -20,6 +20,7 @@ import com.example.library_management.ui.viewmodel.AuthViewModelFactory
 import com.example.library_management.ui.viewmodel.BookAssistantViewModelFactory
 import com.example.library_management.data.repository.NotificationRepository
 import com.example.library_management.ui.viewmodel.NotificationViewModelFactory
+import com.example.library_management.data.repository.BorrowReminderRepository
 
 /**
  * Container quản lý khởi tạo thủ công (Manual DI) cho toàn bộ ứng dụng.
@@ -71,6 +72,14 @@ class AppContainer(context: Context) {
 
     val notificationRepository: NotificationRepository by lazy {
         NotificationRepository(database.notificationDao())
+    }
+
+    val borrowReminderRepository: BorrowReminderRepository by lazy {
+        BorrowReminderRepository(
+            borrowRecordDao = database.borrowRecordDao(),
+            notificationDao = database.notificationDao(),
+            database = database
+        )
     }
 
     // ==================== BOOK ASSISTANT ====================
