@@ -4,6 +4,7 @@ package com.example.library_management.ui.screen
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.Canvas
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
@@ -14,6 +15,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.library_management.LibraryManagementApplication
@@ -84,132 +90,193 @@ fun AdminFineStatisticsScreen(
         .filter { it.finePaid }
         .sumOf { it.fineAmount }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp)
-    ) {
-        Row(
+    val unpaidFine = records
+        .filter { !it.finePaid }
+        .sumOf { it.fineAmount }
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background
+    ) { innerPadding ->
+
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp)
         ) {
-            Text(
-                text = "Thống kê thư viện",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
 
-            IconButton(
-                onClick = {
-                    bookViewModel.refreshBooks()
-                    userViewModel.loadUsers()
-                    borrowRecordViewModel.refreshBorrowRecords()
-                }
+            // Tiêu đề và nút làm mới
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = "Làm mới"
-                )
-            }
-        }
-
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(bottom = 20.dp)
-        ) {
-            item {
                 Text(
-                    text = "Quy mô thư viện",
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            item {
-                StatisticsCard(
-                    title = "Tổng số sách",
-                    value = totalBooks.toString(),
-                    color = Color(0xFF1565C0)
-                )
-            }
-
-            item {
-                StatisticsCard(
-                    title = "Tổng số sinh viên",
-                    value = totalStudents.toString(),
-                    color = LibraryGreen
-                )
-            }
-
-            item {
-                Text(
-                    text = "Tình trạng mượn sách",
-                    fontSize = 17.sp,
+                    text = "Thống kê thư viện",
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 8.dp)
+                    color = Color.Black
                 )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+
+                IconButton(
+                    onClick = {
+                        bookViewModel.refreshBooks()
+                        userViewModel.loadUsers()
+                        borrowRecordViewModel.refreshBorrowRecords()
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "Làm mới",
+                        tint = Color.Black
+                    )
+                }
             }
 
-            item {
-                StatisticsCard(
-                    title = "Số lượt đang mượn",
-                    value = borrowingCount.toString(),
-                    color = Color(0xFF1565C0)
-                )
-            }
+            // Nội dung thống kê
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 20.dp)
+            ) {
 
-            item {
-                StatisticsCard(
-                    title = "Số lượt đã trả",
-                    value = returnedCount.toString(),
-                    color = LibraryGreen
-                )
-            }
-
-            item {
-                StatisticsCard(
-                    title = "Số lượt quá hạn",
-                    value = overdueCount.toString(),
-                    color = FineRed
-                )
-            }
-
-            item {
-                Text(
-                    text = "Thống kê tiền phạt",
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
-
-            item {
-                StatisticsCard(
-                    title = "Tổng tiền phạt",
-                    value = currencyFormatter.format(totalFine),
-                    color = FineRed
-                )
-            }
-
-            item {
-                StatisticsCard(
-                    title = "Tiền phạt đã thanh toán",
-                    value = currencyFormatter.format(paidFine),
-                    color = LibraryGreen
-                )
-            }
-
-            if (borrowUiState.errorMessage != null) {
                 item {
                     Text(
-                        text = borrowUiState.errorMessage!!,
-                        color = FineRed,
-                        fontSize = 13.sp
+                        text = "Quy mô thư viện",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
                     )
+                }
+
+                item {
+                    StatisticsCard(
+                        title = "Tổng số sách",
+                        value = totalBooks.toString(),
+                        color = Color(0xFF1565C0)
+                    )
+                }
+
+                item {
+                    StatisticsCard(
+                        title = "Tổng số sinh viên",
+                        value = totalStudents.toString(),
+                        color = LibraryGreen
+                    )
+                }
+
+                item {
+                    Text(
+                        text = "Tình trạng mượn sách",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+
+                item {
+                    StatisticsCard(
+                        title = "Số lượt đang mượn",
+                        value = borrowingCount.toString(),
+                        color = Color(0xFF1565C0)
+                    )
+                }
+
+                item {
+                    StatisticsCard(
+                        title = "Số lượt đã trả",
+                        value = returnedCount.toString(),
+                        color = LibraryGreen
+                    )
+                }
+
+                item {
+                    StatisticsCard(
+                        title = "Số lượt quá hạn",
+                        value = overdueCount.toString(),
+                        color = FineRed
+                    )
+                }
+
+                item {
+                    Text(
+                        text = "Biểu đồ tình trạng mượn sách",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+
+                item {
+                    BorrowStatusPieChart(
+                        borrowingCount = borrowingCount,
+                        returnedCount = returnedCount,
+                        overdueCount = overdueCount
+                    )
+                }
+
+                item {
+                    Text(
+                        text = "Thống kê tiền phạt",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+
+                item {
+                    StatisticsCard(
+                        title = "Tổng tiền phạt",
+                        value = currencyFormatter.format(totalFine),
+                        color = FineRed
+                    )
+                }
+
+                item {
+                    StatisticsCard(
+                        title = "Tiền phạt đã thanh toán",
+                        value = currencyFormatter.format(paidFine),
+                        color = LibraryGreen
+                    )
+                }
+
+                item {
+                    Text(
+                        text = "Biểu đồ thanh toán tiền phạt",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+
+                item {
+                    FinePaymentBarChart(
+                        paidFine = paidFine,
+                        unpaidFine = unpaidFine,
+                        paidLabel = currencyFormatter.format(paidFine),
+                        unpaidLabel = currencyFormatter.format(unpaidFine)
+                    )
+                }
+
+                if (borrowUiState.errorMessage != null) {
+                    item {
+                        Text(
+                            text = borrowUiState.errorMessage!!,
+                            color = FineRed,
+                            fontSize = 13.sp
+                        )
+                    }
                 }
             }
         }
@@ -248,6 +315,289 @@ private fun StatisticsCard(
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
+        }
+    }
+}
+
+
+@Composable
+private fun BorrowStatusPieChart(
+    borrowingCount: Int,
+    returnedCount: Int,
+    overdueCount: Int
+) {
+    val configuration = LocalConfiguration.current
+    val currentLocale = remember(configuration) {
+        Locale.getDefault()
+    }
+    val chartData = listOf(
+        Triple("Đang mượn", borrowingCount, Color(0xFF1976D2)),
+        Triple("Đã trả", returnedCount, Color(0xFF006C45)),
+        Triple("Quá hạn", overdueCount, Color(0xFFD32F2F))
+    )
+
+    val totalCount = chartData.sumOf { it.second }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 2.dp
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (totalCount == 0) {
+                Text(
+                    text = "Chưa có dữ liệu mượn sách để hiển thị biểu đồ.",
+                    color = Color.Gray,
+                    fontSize = 14.sp
+                )
+            } else {
+                Box(
+                    modifier = Modifier.size(190.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        var startAngle = -90f
+
+                        chartData.forEach { (_, count, color) ->
+                            if (count > 0) {
+                                val sweepAngle =
+                                    count.toFloat() / totalCount * 360f
+
+                                drawArc(
+                                    color = color,
+                                    startAngle = startAngle,
+                                    sweepAngle = sweepAngle,
+                                    useCenter = true,
+                                    topLeft = Offset.Zero,
+                                    size = Size(size.width, size.height)
+                                )
+
+                                startAngle += sweepAngle
+                            }
+                        }
+                    }
+                }
+
+                Text(
+                    text = "Tổng $totalCount lượt",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black
+                )
+
+                chartData.forEach { (label, count, color) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Canvas(
+                                modifier = Modifier.size(12.dp)
+                            ) {
+                                drawCircle(color = color)
+                            }
+
+                            Text(
+                                text = label,
+                                fontSize = 14.sp,
+                                color = Color.Black
+                            )
+                        }
+
+                        Text(
+                            text = "$count lượt (${String.format(
+                                currentLocale,
+                                "%.1f",
+                                count.toFloat() / totalCount * 100
+                            )}%)",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color.Black
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FinePaymentBarChart(
+    paidFine: Long,
+    unpaidFine: Long,
+    paidLabel: String,
+    unpaidLabel: String
+) {
+    val paidColor = LibraryGreen
+    val unpaidColor = FineRed
+
+    val safePaidFine = paidFine.coerceAtLeast(0L)
+    val safeUnpaidFine = unpaidFine.coerceAtLeast(0L)
+    val maxValue = maxOf(safePaidFine, safeUnpaidFine)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 2.dp
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (maxValue == 0L) {
+                Text(
+                    text = "Chưa có dữ liệu tiền phạt để hiển thị biểu đồ.",
+                    color = Color.Gray,
+                    fontSize = 14.sp
+                )
+            } else {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                ) {
+                    val chartHeight = size.height - 12.dp.toPx()
+                    val barWidth = size.width * 0.22f
+                    val baseline = chartHeight
+
+                    // Các đường kẻ ngang
+                    for (i in 1..3) {
+                        val y = chartHeight * (1f - i / 4f)
+
+                        drawLine(
+                            color = Color.LightGray,
+                            start = Offset(0f, y),
+                            end = Offset(size.width, y),
+                            strokeWidth = 1.dp.toPx()
+                        )
+                    }
+
+                    // Cột tiền đã thanh toán
+                    val paidHeight =
+                        (safePaidFine.toDouble() / maxValue.toDouble()).toFloat() *
+                                chartHeight
+
+                    drawRect(
+                        color = paidColor,
+                        topLeft = Offset(
+                            x = size.width * 0.25f - barWidth / 2,
+                            y = baseline - paidHeight
+                        ),
+                        size = Size(
+                            width = barWidth,
+                            height = paidHeight
+                        )
+                    )
+
+                    // Cột tiền chưa thanh toán
+                    val unpaidHeight =
+                        (safeUnpaidFine.toDouble() / maxValue.toDouble()).toFloat() *
+                                chartHeight
+
+                    drawRect(
+                        color = unpaidColor,
+                        topLeft = Offset(
+                            x = size.width * 0.75f - barWidth / 2,
+                            y = baseline - unpaidHeight
+                        ),
+                        size = Size(
+                            width = barWidth,
+                            height = unpaidHeight
+                        )
+                    )
+                }
+
+                // Chú thích và giá trị
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceAround
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Canvas(
+                                modifier = Modifier.size(10.dp)
+                            ) {
+                                drawCircle(color = paidColor)
+                            }
+
+                            Text(
+                                text = "Đã thanh toán",
+                                fontSize = 13.sp,
+                                color = Color.Black
+                            )
+                        }
+
+                        Text(
+                            text = paidLabel,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = paidColor
+                        )
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Canvas(
+                                modifier = Modifier.size(10.dp)
+                            ) {
+                                drawCircle(color = unpaidColor)
+                            }
+
+                            Text(
+                                text = "Chưa thanh toán",
+                                fontSize = 13.sp,
+                                color = Color.Black
+                            )
+                        }
+
+                        Text(
+                            text = unpaidLabel,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = unpaidColor
+                        )
+                    }
+                }
+            }
         }
     }
 }
