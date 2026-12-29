@@ -232,6 +232,15 @@ class MainActivity : ComponentActivity() {
                                             Text("Quản lý sinh viên")
                                         }
                                     )
+                                    Tab(
+                                        selected = selectedAdminTab == 3,
+                                        onClick = {
+                                            selectedAdminTab = 3
+                                        },
+                                        text = {
+                                            Text("Thống kê")
+                                        }
+                                    )
                                 }
 
                                 // Nội dung từng tab Admin
@@ -247,6 +256,10 @@ class MainActivity : ComponentActivity() {
 
                                     2 -> AdminUserScreen(
                                         userViewModel = userViewModel
+                                    )
+
+                                    3 -> AdminFineStatisticsScreen(
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                             }

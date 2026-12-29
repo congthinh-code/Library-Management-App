@@ -234,6 +234,65 @@ class BorrowRecordRepository(
     }
 
     /**
+     * Xác nhận sinh viên đã thanh toán tiền phạt.
+     *
+     * Chỉ cho phép thanh toán khi:
+     * - Phiếu mượn thuộc về sinh viên đang đăng nhập.
+     * - Sách đã được trả.
+     * - Phiếu có tiền phạt lớn hơn 0.
+     * - Tiền phạt chưa được thanh toán.
+     */
+    suspend fun confirmFinePayment(
+        recordId: Int,
+        studentId: String
+    ): Boolean {
+        require(recordId > 0) {
+            "Mã bản ghi mượn không hợp lệ."
+        }
+
+        val trimmedStudentId = studentId.trim()
+
+        require(trimmedStudentId.isNotEmpty()) {
+            "Mã sinh viên không được để trống."
+        }
+
+        return database.withTransaction {
+            val record = borrowRecordDao.getBorrowRecordById(recordId)
+                ?: return@withTransaction false
+
+            // Kiểm tra quyền sở hữu phiếu mượn.
+            if (record.studentId != trimmedStudentId) {
+                return@withTransaction false
+            }
+
+            // Chỉ thanh toán sau khi đã trả sách.
+            if (
+                record.returnDate == null ||
+                record.status != BorrowStatus.RETURNED
+            ) {
+                return@withTransaction false
+            }
+
+            // Không yêu cầu thanh toán nếu không có tiền phạt.
+            if (record.fineAmount <= 0L) {
+                return@withTransaction false
+            }
+
+            // Không cho phép thanh toán trùng lặp.
+            if (record.finePaid) {
+                return@withTransaction false
+            }
+
+            val paidRecord = record.copy(
+                finePaid = true,
+                finePaidAt = System.currentTimeMillis()
+            )
+
+            borrowRecordDao.updateBorrowRecord(paidRecord) > 0
+        }
+    }
+
+    /**
      * Theo dõi liên tục lịch sử mượn sách của một sinh viên.
      */
     suspend fun observeBorrowRecordsByStudent(

@@ -355,6 +355,71 @@ class BorrowRecordViewModel(
         }
     }
 
+    /**
+     * Xác nhận thanh toán tiền phạt của sinh viên.
+     * Tải lại danh sách phiếu mượn sau khi thanh toán thành công.
+     */
+    fun confirmFinePayment(
+        recordId: Int,
+        studentId: String
+    ) {
+        viewModelScope.launch {
+            _uiState.update { currentState ->
+                currentState.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    successMessage = null
+                )
+            }
+
+            try {
+                val isPaid = borrowRecordRepository.confirmFinePayment(
+                    recordId = recordId,
+                    studentId = studentId
+                )
+
+                if (isPaid) {
+                    val updatedRecords =
+                        borrowRecordRepository.getAllBorrowRecords()
+
+                    val updatedSelectedRecord =
+                        _uiState.value.selectedRecord?.let { selected ->
+                            updatedRecords.find {
+                                it.recordId == selected.recordId
+                            }
+                        }
+
+                    _uiState.update { currentState ->
+                        currentState.copy(
+                            borrowRecords = updatedRecords,
+                            selectedRecord = updatedSelectedRecord,
+                            isLoading = false,
+                            errorMessage = null,
+                            successMessage = "Thanh toán tiền phạt thành công."
+                        )
+                    }
+                } else {
+                    _uiState.update { currentState ->
+                        currentState.copy(
+                            isLoading = false,
+                            errorMessage = "Không thể thanh toán. Phiếu mượn không hợp lệ, chưa có tiền phạt hoặc đã được thanh toán."
+                        )
+                    }
+                }
+
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        isLoading = false,
+                        errorMessage = e.localizedMessage
+                            ?: "Không thể xác nhận thanh toán tiền phạt."
+                    )
+                }
+            }
+        }
+    }
 
     /**
      * Cập nhật phiếu mượn qua Repository, tải lại danh sách và cập nhật selectedRecord

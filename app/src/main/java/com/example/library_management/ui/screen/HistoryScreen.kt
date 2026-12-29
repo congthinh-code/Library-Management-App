@@ -37,6 +37,7 @@ import com.example.library_management.ui.viewmodel.BookViewModel
 import com.example.library_management.ui.viewmodel.BorrowRecordViewModel
 import com.example.library_management.ui.viewmodel.UserViewModel
 import java.text.SimpleDateFormat
+import java.text.NumberFormat
 import java.util.Date
 import java.util.Locale
 
@@ -92,6 +93,10 @@ fun HistoryScreen(
         SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
     }
 
+    val currencyFormatter = remember {
+        NumberFormat.getCurrencyInstance(Locale("vi", "VN"))
+    }
+
     // Chuyển dữ liệu Room thành BorrowHistory để tái sử dụng giao diện
     val histories = studentBorrowRecords.map { record ->
         BorrowHistory(
@@ -117,6 +122,10 @@ fun HistoryScreen(
     }
 
     var recordToReturn by remember {
+        mutableStateOf<Int?>(null)
+    }
+
+    var recordToPay by remember {
         mutableStateOf<Int?>(null)
     }
 
@@ -222,6 +231,108 @@ fun HistoryScreen(
                         { recordToReturn = history.id }
                     } else null
                 )
+
+// Thông tin tiền phạt của phiếu đã trả.
+                val borrowRecord = studentBorrowRecords.find {
+                    it.recordId == history.id
+                }
+
+                if (
+                    borrowRecord != null &&
+                    borrowRecord.status == BorrowStatus.RETURNED
+                ) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color.White
+                        ),
+                        elevation = CardDefaults.cardElevation(
+                            defaultElevation = 1.dp
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Thông tin tiền phạt",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF1A1C19)
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "Số tiền:",
+                                    color = Color.Gray,
+                                    fontSize = 14.sp
+                                )
+
+                                Text(
+                                    text = currencyFormatter.format(
+                                        borrowRecord.fineAmount
+                                    ),
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (borrowRecord.fineAmount > 0L) {
+                                        Color(0xFFD32F2F)
+                                    } else {
+                                        Color(0xFF006C45)
+                                    },
+                                    fontSize = 14.sp
+                                )
+                            }
+
+                            if (borrowRecord.fineAmount <= 0L) {
+                                Text(
+                                    text = "Không phát sinh tiền phạt.",
+                                    color = Color(0xFF006C45),
+                                    fontSize = 13.sp
+                                )
+                            } else if (borrowRecord.finePaid) {
+                                Text(
+                                    text = "Đã thanh toán",
+                                    color = Color(0xFF006C45),
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 13.sp
+                                )
+
+                                borrowRecord.finePaidAt?.let { paidAt ->
+                                    Text(
+                                        text = "Thời gian: ${
+                                            dateFormatter.format(Date(paidAt))
+                                        }",
+                                        color = Color.Gray,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = "Chưa thanh toán",
+                                    color = Color(0xFFD32F2F),
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 13.sp
+                                )
+
+                                Button(
+                                    onClick = {
+                                        recordToPay = borrowRecord.recordId
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFF006C45)
+                                    ),
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Xác nhận thanh toán")
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // Trạng thái nếu không có kết quả lọc
