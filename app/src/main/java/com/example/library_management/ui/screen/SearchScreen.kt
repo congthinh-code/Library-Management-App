@@ -39,9 +39,12 @@ import com.example.library_management.ui.components.BookDetailDialog
 import com.example.library_management.ui.components.CategorySection
 import com.example.library_management.ui.components.RecentSearchSection
 import com.example.library_management.ui.components.SearchBarComponent
+import com.example.library_management.ui.components.BookFilterDialog
+import com.example.library_management.ui.components.BookSortOrder
 import com.example.library_management.ui.viewmodel.CategoryViewModel
 import com.example.library_management.ui.viewmodel.BookViewModel
 import com.example.library_management.ui.viewmodel.UserViewModel
+import com.example.library_management.ui.viewmodel.BookSearchCriteria
 
 @Composable
 fun SearchScreen(
@@ -87,6 +90,16 @@ fun SearchScreen(
     var selectedCategory by remember { mutableStateOf("Tất cả") }
     var selectedBook by remember { mutableStateOf<Book?>(null) }
 
+    var onlyAvailable by remember { mutableStateOf(false) }
+
+    var sortOrder by remember {
+        mutableStateOf(BookSortOrder.NAME_ASC)
+    }
+
+    var showFilterDialog by remember {
+        mutableStateOf(false)
+    }
+
     val recentSearches = remember {
         listOf("Clean Code", "Kotlin", "Thuật toán", "Effective Java")
     }
@@ -107,6 +120,18 @@ fun SearchScreen(
     }
 
     val filteredBooks = bookUiState.books
+        .filter { book ->
+            !onlyAvailable || book.quantity > 0
+        }
+        .let { books ->
+            when (sortOrder) {
+                BookSortOrder.NAME_ASC ->
+                    books.sortedBy { it.title.lowercase() }
+
+                BookSortOrder.NAME_DESC ->
+                    books.sortedByDescending { it.title.lowercase() }
+            }
+        }
 
     LazyColumn(
         modifier = modifier
@@ -147,6 +172,11 @@ fun SearchScreen(
                 onSearchTextChanged = { query ->
                     searchText = query
                     bookViewModel.onSearchQueryChanged(query)
+                },
+                onFilterClick = { showFilterDialog = true },
+                searchCriteria = bookUiState.searchCriteria,
+                onSearchCriteriaChanged = { criteria ->
+                    bookViewModel.onSearchCriteriaChanged(criteria)
                 }
             )
         }
@@ -310,6 +340,29 @@ fun SearchScreen(
                 }
             }
         }
+    }
+
+    if (showFilterDialog) {
+        BookFilterDialog(
+            categories = categories,
+            selectedCategory = selectedCategory,
+            onlyAvailable = onlyAvailable,
+            sortOrder = sortOrder,
+            onDismiss = {
+                showFilterDialog = false
+            },
+            onApply = { category, available, order ->
+                selectedCategory = category
+                onlyAvailable = available
+                sortOrder = order
+
+                bookViewModel.onCategorySelected(
+                    category = category.takeIf { it != "Tất cả" }
+                )
+
+                showFilterDialog = false
+            }
+        )
     }
 
     BookDetailDialog(

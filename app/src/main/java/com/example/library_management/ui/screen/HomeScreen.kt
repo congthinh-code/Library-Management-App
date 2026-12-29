@@ -25,8 +25,22 @@ import com.example.library_management.ui.viewmodel.FavoriteViewModel
 import com.example.library_management.ui.viewmodel.BorrowRecordViewModel
 import com.example.library_management.data.local.entity.BorrowRecordEntity
 import com.example.library_management.ui.viewmodel.NotificationViewModel
+import com.example.library_management.ui.viewmodel.BookSearchCriteria
 import com.example.library_management.data.model.BorrowStatus
 import java.util.Calendar
+import java.text.Normalizer
+import java.util.Locale
+
+private fun normalizeSearchText(value: String): String {
+    val normalized = Normalizer.normalize(
+        value.lowercase(Locale.ROOT).replace('đ', 'd'),
+        Normalizer.Form.NFD
+    )
+
+    return normalized
+        .replace(Regex("\\p{Mn}+"), "")
+        .trim()
+}
 
 @Composable
 fun HomeScreen(
@@ -87,6 +101,16 @@ fun HomeScreen(
     var selectedCategory by remember { mutableStateOf("Tất cả") }
     var selectedBook by remember { mutableStateOf<Book?>(null) }
 
+    var showFilterDialog by remember { mutableStateOf(false) }
+
+    var onlyAvailable by remember {
+        mutableStateOf(false)
+    }
+
+    var sortOrder by remember {
+        mutableStateOf(BookSortOrder.NAME_ASC)
+    }
+
     LaunchedEffect(borrowUiState.borrowActionResult) {
         when (borrowUiState.borrowActionResult) {
             true -> {
@@ -127,17 +151,42 @@ fun HomeScreen(
         }
     }
 
-    val filteredBooks = bookUiState.allBooks.filter { book ->
-        val matchesSearch =
-            book.title.contains(searchText, ignoreCase = true) ||
-                    book.author.contains(searchText, ignoreCase = true) ||
-                    book.category.contains(searchText, ignoreCase = true)
+    val filteredBooks = bookUiState.allBooks
+        .filter { book ->
+            val normalizedQuery = normalizeSearchText(searchText)
 
-        val matchesCategory = selectedCategory == "Tất cả" ||
-                book.category.equals(selectedCategory, ignoreCase = true)
+            val matchesSearch = when (bookUiState.searchCriteria) {
+                BookSearchCriteria.TITLE ->
+                    normalizedQuery.isEmpty() ||
+                            normalizeSearchText(book.title).contains(normalizedQuery)
 
-        matchesSearch && matchesCategory
-    }
+                BookSearchCriteria.AUTHOR ->
+                    normalizedQuery.isEmpty() ||
+                            normalizeSearchText(book.author).contains(normalizedQuery)
+
+                BookSearchCriteria.CATEGORY ->
+                    normalizedQuery.isEmpty() ||
+                            normalizeSearchText(book.category).contains(normalizedQuery)
+            }
+
+            val matchesCategory =
+                selectedCategory == "Tất cả" ||
+                        book.category.equals(selectedCategory, ignoreCase = true)
+
+            val matchesAvailability =
+                !onlyAvailable || book.quantity > 0
+
+            matchesSearch && matchesCategory && matchesAvailability
+        }
+        .let { books ->
+            when (sortOrder) {
+                BookSortOrder.NAME_ASC ->
+                    books.sortedBy { it.title.lowercase() }
+
+                BookSortOrder.NAME_DESC ->
+                    books.sortedByDescending { it.title.lowercase() }
+            }
+        }
 
     LazyColumn(
         modifier = modifier
@@ -156,7 +205,15 @@ fun HomeScreen(
         item {
             SearchBarComponent(
                 searchText = searchText,
-                onSearchTextChanged = { searchText = it }
+                onSearchTextChanged = { query ->
+                    searchText = query
+                    bookViewModel.onSearchQueryChanged(query)
+                },
+                onFilterClick = { showFilterDialog = true },
+                searchCriteria = bookUiState.searchCriteria,
+                onSearchCriteriaChanged = { criteria ->
+                    bookViewModel.onSearchCriteriaChanged(criteria)
+                }
             )
         }
 
@@ -287,6 +344,24 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    if (showFilterDialog) {
+        BookFilterDialog(
+            categories = categories,
+            selectedCategory = selectedCategory,
+            onlyAvailable = onlyAvailable,
+            sortOrder = sortOrder,
+            onDismiss = {
+                showFilterDialog = false
+            },
+            onApply = { category, available, sort ->
+                selectedCategory = category
+                onlyAvailable = available
+                sortOrder = sort
+                showFilterDialog = false
+            }
+        )
     }
 
     BookDetailDialog(

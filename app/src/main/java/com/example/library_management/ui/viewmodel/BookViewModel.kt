@@ -1,3 +1,4 @@
+
 package com.example.library_management.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -11,6 +12,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.text.Normalizer
+import java.util.Locale
+
+/**
+ * Các tiêu chí tìm kiếm sách.
+ */
+enum class BookSearchCriteria {
+    TITLE,
+    AUTHOR,
+    CATEGORY
+}
 
 /**
  * Trạng thái giao diện cho màn hình danh sách / tìm kiếm sách.
@@ -20,6 +32,7 @@ data class BookUiState(
     val books: List<Book> = emptyList(),
     val bookEntities: List<BookEntity> = emptyList(),
     val searchQuery: String = "",
+    val searchCriteria: BookSearchCriteria = BookSearchCriteria.TITLE,
     val selectedCategory: String? = null,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
@@ -30,17 +43,19 @@ class BookViewModel(
     private val bookRepository: BookRepository
 ) : ViewModel() {
 
-    // StateFlow nội bộ có thể chỉnh sửa, chỉ expose bản read-only ra bên ngoài
+    // StateFlow nội bộ có thể chỉnh sửa,
+    // chỉ expose bản read-only ra bên ngoài.
     private val _uiState = MutableStateFlow(BookUiState())
     val uiState: StateFlow<BookUiState> = _uiState.asStateFlow()
 
     init {
-        // Tự động tải danh sách sách khi ViewModel được khởi tạo
+        // Tự động tải danh sách sách khi ViewModel được khởi tạo.
         loadBooks()
     }
 
     /**
-     * Tải toàn bộ danh sách sách từ BookRepository và áp dụng bộ lọc hiện tại.
+     * Tải toàn bộ danh sách sách từ BookRepository
+     * và áp dụng bộ lọc hiện tại.
      */
     fun loadBooks() {
         viewModelScope.launch {
@@ -54,12 +69,15 @@ class BookViewModel(
             try {
                 val loadedBooks = bookRepository.getAllBooks()
                 val loadedBookEntities = bookRepository.getAllBookEntities()
+
                 _uiState.update { currentState ->
                     val filteredBooks = filterBooks(
                         sourceBooks = loadedBooks,
                         query = currentState.searchQuery,
-                        category = currentState.selectedCategory
+                        category = currentState.selectedCategory,
+                        criteria = currentState.searchCriteria
                     )
+
                     currentState.copy(
                         allBooks = loadedBooks,
                         books = filteredBooks,
@@ -68,14 +86,18 @@ class BookViewModel(
                         errorMessage = null
                     )
                 }
+
             } catch (e: CancellationException) {
-                // Luôn ném lại CancellationException để coroutine hủy đúng vòng đời ViewModel
+                // Luôn ném lại CancellationException
+                // để coroutine hủy đúng vòng đời ViewModel.
                 throw e
+
             } catch (e: Exception) {
                 _uiState.update { currentState ->
                     currentState.copy(
                         isLoading = false,
-                        errorMessage = e.localizedMessage ?: "Không thể tải danh sách sách."
+                        errorMessage = e.localizedMessage
+                            ?: "Không thể tải danh sách sách."
                     )
                 }
             }
@@ -83,15 +105,17 @@ class BookViewModel(
     }
 
     /**
-     * Cập nhật từ khóa tìm kiếm và lọc lại danh sách hiển thị trong bộ nhớ.
+     * Cập nhật từ khóa tìm kiếm và lọc lại danh sách.
      */
     fun onSearchQueryChanged(query: String) {
         _uiState.update { currentState ->
             val filteredBooks = filterBooks(
                 sourceBooks = currentState.allBooks,
                 query = query,
-                category = currentState.selectedCategory
+                category = currentState.selectedCategory,
+                criteria = currentState.searchCriteria
             )
+
             currentState.copy(
                 searchQuery = query,
                 books = filteredBooks
@@ -100,16 +124,40 @@ class BookViewModel(
     }
 
     /**
-     * Cập nhật thể loại đang chọn (null = tất cả thể loại) và lọc lại danh sách.
+     * Cập nhật tiêu chí tìm kiếm và lọc lại danh sách.
      */
-    fun onCategorySelected(category: String?) {
+    fun onSearchCriteriaChanged(criteria: BookSearchCriteria) {
         _uiState.update { currentState ->
-            val normalizedCategory = category?.takeIf { it.isNotBlank() }
             val filteredBooks = filterBooks(
                 sourceBooks = currentState.allBooks,
                 query = currentState.searchQuery,
-                category = normalizedCategory
+                category = currentState.selectedCategory,
+                criteria = criteria
             )
+
+            currentState.copy(
+                searchCriteria = criteria,
+                books = filteredBooks
+            )
+        }
+    }
+
+    /**
+     * Cập nhật thể loại đang chọn (null = tất cả thể loại)
+     * và lọc lại danh sách.
+     */
+    fun onCategorySelected(category: String?) {
+        _uiState.update { currentState ->
+            val normalizedCategory = category
+                ?.takeIf { it.isNotBlank() }
+
+            val filteredBooks = filterBooks(
+                sourceBooks = currentState.allBooks,
+                query = currentState.searchQuery,
+                category = normalizedCategory,
+                criteria = currentState.searchCriteria
+            )
+
             currentState.copy(
                 selectedCategory = normalizedCategory,
                 books = filteredBooks
@@ -130,14 +178,20 @@ class BookViewModel(
     fun insertBook(book: BookEntity) {
         viewModelScope.launch {
             _uiState.update {
-                it.copy(isLoading = true, errorMessage = null, successMessage = null)
+                it.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    successMessage = null
+                )
             }
 
             try {
                 val result = bookRepository.insertBook(book)
 
                 if (result == -1L) {
-                    throw IllegalStateException("Không thể thêm sách. ID sách đã tồn tại.")
+                    throw IllegalStateException(
+                        "Không thể thêm sách. ID sách đã tồn tại."
+                    )
                 }
 
                 _uiState.update {
@@ -145,13 +199,16 @@ class BookViewModel(
                 }
 
                 loadBooks()
+
             } catch (e: CancellationException) {
                 throw e
+
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.localizedMessage ?: "Không thể thêm sách."
+                        errorMessage = e.localizedMessage
+                            ?: "Không thể thêm sách."
                     )
                 }
             }
@@ -164,14 +221,20 @@ class BookViewModel(
     fun updateBook(book: BookEntity) {
         viewModelScope.launch {
             _uiState.update {
-                it.copy(isLoading = true, errorMessage = null, successMessage = null)
+                it.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    successMessage = null
+                )
             }
 
             try {
                 val result = bookRepository.updateBook(book)
 
                 if (result == 0) {
-                    throw IllegalStateException("Không tìm thấy sách cần cập nhật.")
+                    throw IllegalStateException(
+                        "Không tìm thấy sách cần cập nhật."
+                    )
                 }
 
                 _uiState.update {
@@ -179,13 +242,16 @@ class BookViewModel(
                 }
 
                 loadBooks()
+
             } catch (e: CancellationException) {
                 throw e
+
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.localizedMessage ?: "Không thể cập nhật sách."
+                        errorMessage = e.localizedMessage
+                            ?: "Không thể cập nhật sách."
                     )
                 }
             }
@@ -198,14 +264,20 @@ class BookViewModel(
     fun deleteBook(bookId: Int) {
         viewModelScope.launch {
             _uiState.update {
-                it.copy(isLoading = true, errorMessage = null, successMessage = null)
+                it.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    successMessage = null
+                )
             }
 
             try {
                 val result = bookRepository.deleteBook(bookId)
 
                 if (result == 0) {
-                    throw IllegalStateException("Không tìm thấy sách cần xóa.")
+                    throw IllegalStateException(
+                        "Không tìm thấy sách cần xóa."
+                    )
                 }
 
                 _uiState.update {
@@ -213,13 +285,16 @@ class BookViewModel(
                 }
 
                 loadBooks()
+
             } catch (e: CancellationException) {
                 throw e
+
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.localizedMessage ?: "Không thể xóa sách."
+                        errorMessage = e.localizedMessage
+                            ?: "Không thể xóa sách."
                     )
                 }
             }
@@ -245,25 +320,53 @@ class BookViewModel(
     }
 
     /**
-     * Lọc danh sách sách theo từ khóa (title hoặc author, không phân biệt hoa thường)
-     * và thể loại (nếu có). Không làm thay đổi danh sách gốc.
+     * Lọc sách theo tiêu chí tìm kiếm và thể loại.
+     * Không làm thay đổi danh sách gốc.
      */
     private fun filterBooks(
         sourceBooks: List<Book>,
         query: String,
-        category: String?
+        category: String?,
+        criteria: BookSearchCriteria
     ): List<Book> {
+
         val trimmedQuery = query.trim()
 
         return sourceBooks.filter { book ->
-            val matchesCategory = category == null ||
-                    book.category.equals(category, ignoreCase = true)
 
-            val matchesQuery = trimmedQuery.isEmpty() ||
-                    book.title.contains(trimmedQuery, ignoreCase = true) ||
-                    book.author.contains(trimmedQuery, ignoreCase = true)
+            val matchesCategory =
+                category == null ||
+                        book.category.equals(category, ignoreCase = true)
+
+            // Chuẩn hóa từ khóa và dữ liệu sách để tìm kiếm không phân biệt dấu.
+            val normalizedQuery = normalizeSearchText(trimmedQuery)
+
+            val matchesQuery = when (criteria) {
+                BookSearchCriteria.TITLE ->
+                    normalizedQuery.isEmpty() ||
+                            normalizeSearchText(book.title).contains(normalizedQuery)
+
+                BookSearchCriteria.AUTHOR ->
+                    normalizedQuery.isEmpty() ||
+                            normalizeSearchText(book.author).contains(normalizedQuery)
+
+                BookSearchCriteria.CATEGORY ->
+                    normalizedQuery.isEmpty() ||
+                            normalizeSearchText(book.category).contains(normalizedQuery)
+            }
 
             matchesCategory && matchesQuery
         }
+    }
+
+    private fun normalizeSearchText(value: String): String {
+        val normalized = Normalizer.normalize(
+            value.lowercase(Locale.ROOT).replace('đ', 'd'),
+            Normalizer.Form.NFD
+        )
+
+        return normalized
+            .replace(Regex("\\p{Mn}+"), "")
+            .trim()
     }
 }
