@@ -1,9 +1,11 @@
 
 package com.example.library_management.ui.screen
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
@@ -11,11 +13,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.platform.LocalContext
+
 import com.example.library_management.LibraryManagementApplication
 import com.example.library_management.data.model.Book
+import com.example.library_management.ui.components.BookCover
 import com.example.library_management.ui.components.BookDetailDialog
 import com.example.library_management.ui.viewmodel.BookViewModel
 import com.example.library_management.ui.viewmodel.FavoriteViewModel
@@ -55,10 +63,19 @@ fun FavoriteScreen(
     }
 
     Column(
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
     ) {
+
+        // Thanh tiêu đề
         TopAppBar(
-            title = { Text("Sách yêu thích") },
+            title = {
+                Text(
+                    text = "Sách yêu thích",
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
             navigationIcon = {
                 IconButton(onClick = onBackClick) {
                     Icon(
@@ -66,50 +83,75 @@ fun FavoriteScreen(
                         contentDescription = "Quay lại"
                     )
                 }
-            }
+            },
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
         )
 
         when {
+            // Đang tải dữ liệu
             favoriteUiState.isLoading || bookUiState.isLoading -> {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(
+                        color = Color(0xFF006C45)
+                    )
                 }
             }
 
+            // Có lỗi
             favoriteUiState.errorMessage != null -> {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(favoriteUiState.errorMessage!!)
+                    Text(
+                        text = favoriteUiState.errorMessage
+                            ?: "Đã xảy ra lỗi.",
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             }
 
+            // Chưa có sách yêu thích
             favoriteBooks.isEmpty() -> {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Favorite,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Text("Bạn chưa có sách yêu thích.")
+                        Box(
+                            modifier = Modifier
+                                .size(76.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(Color(0xFFE5F1EB)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Favorite,
+                                contentDescription = null,
+                                tint = Color(0xFF006C45),
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
 
                         Text(
-                            text = "Hãy thêm sách yêu thích từ danh sách sách.",
-                            style = MaterialTheme.typography.bodySmall
+                            text = "Chưa có sách yêu thích",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Text(
+                            text = "Hãy khám phá và lưu lại những cuốn sách bạn yêu thích nhé.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -118,36 +160,148 @@ fun FavoriteScreen(
             else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(
+                        horizontal = 16.dp,
+                        vertical = 16.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+
+                    // Thẻ giới thiệu tủ sách
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color(0xFFE5F1EB)
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "Tủ sách của bạn",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF006C45)
+                                )
+
+                                Text(
+                                    text = "Những cuốn sách bạn muốn đọc và lưu lại.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF527363)
+                                )
+
+                                Spacer(modifier = Modifier.height(4.dp))
+
+                                Text(
+                                    text = "${favoriteBooks.size} cuốn sách yêu thích",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF006C45)
+                                )
+                            }
+                        }
+                    }
+
+                    // Tiêu đề danh sách
+                    item {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Danh sách yêu thích",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Text(
+                                text = "${favoriteBooks.size} sách",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFF006C45),
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+
+                    // Danh sách sách
                     items(
                         items = favoriteBooks,
                         key = { it.id }
                     ) { book ->
+
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            onClick = { selectedBook = book }
+                            onClick = {
+                                selectedBook = book
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ),
+                            elevation = CardDefaults.cardElevation(
+                                defaultElevation = 2.dp
+                            )
                         ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = book.title,
-                                    style = MaterialTheme.typography.titleMedium
+
+                                // Ảnh bìa sách
+                                BookCover(
+                                    coverImage = book.coverImage,
+                                    modifier = Modifier
+                                        .width(86.dp)
+                                        .height(116.dp)
+                                        .clip(RoundedCornerShape(10.dp))
                                 )
 
-                                Text(
-                                    text = "Tác giả: ${book.author}",
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
+                                // Thông tin sách
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Text(
+                                        text = book.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
 
-                                Text(
-                                    text = "Thể loại: ${book.category}",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
+                                    Text(
+                                        text = "Tác giả: ${book.author}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
 
-                                TextButton(
+                                    Text(
+                                        text = book.category,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFF006C45),
+                                        fontWeight = FontWeight.Medium
+                                    )
+
+                                    Spacer(modifier = Modifier.height(3.dp))
+
+                                    Text(
+                                        text = "Xem chi tiết sách",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Color(0xFF006C45),
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+
+                                // Bỏ yêu thích
+                                IconButton(
                                     onClick = {
                                         favoriteViewModel.removeFavorite(
                                             studentId = studentId,
@@ -156,31 +310,59 @@ fun FavoriteScreen(
                                     },
                                     enabled = !favoriteUiState.isLoading
                                 ) {
-                                    Text("Bỏ yêu thích")
+                                    Icon(
+                                        imageVector = Icons.Default.Favorite,
+                                        contentDescription = "Bỏ yêu thích",
+                                        tint = Color(0xFFE05260)
+                                    )
                                 }
                             }
                         }
+                    }
+
+                    item {
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
             }
         }
     }
 
+    // Chi tiết sách
     BookDetailDialog(
         book = selectedBook,
-        onDismiss = { selectedBook = null },
-        isFavorite = true,
+        onDismiss = {
+            selectedBook = null
+        },
+        isFavorite = selectedBook?.let { selected ->
+            favoriteUiState.favorites.any {
+                it.bookId == selected.id
+            }
+        } ?: false,
         isFavoriteLoading = favoriteUiState.isLoading,
         favoriteMessage = favoriteUiState.successMessage
             ?: favoriteUiState.errorMessage,
         onToggleFavorite = {
             selectedBook?.let { book ->
-                favoriteViewModel.removeFavorite(
-                    studentId = studentId,
-                    bookId = book.id
-                )
+                val isCurrentlyFavorite =
+                    favoriteUiState.favorites.any {
+                        it.bookId == book.id
+                    }
 
-                selectedBook = null
+                if (isCurrentlyFavorite) {
+                    favoriteViewModel.removeFavorite(
+                        studentId = studentId,
+                        bookId = book.id
+                    )
+                } else {
+                    favoriteViewModel.addFavorite(
+                        com.example.library_management.data.local.entity.FavoriteEntity(
+                            studentId = studentId,
+                            bookId = book.id,
+                            addedAt = System.currentTimeMillis()
+                        )
+                    )
+                }
             }
         }
     )

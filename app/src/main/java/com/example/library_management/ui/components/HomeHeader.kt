@@ -24,6 +24,7 @@ import java.io.File
 fun HomeHeader(
     subtitle: String = "Trang Chủ",
     avatarUrl: String? = null,
+    unreadCount: Int = 0,
     onNotificationClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -72,12 +73,41 @@ fun HomeHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            IconButton(onClick = onNotificationClick) {
-                Icon(
-                    imageVector = Icons.Outlined.Notifications,
-                    contentDescription = "Thông báo",
-                    tint = Color(0xFF1A1C19)
-                )
+            Box(
+                contentAlignment = Alignment.Center
+            ) {
+                IconButton(
+                    onClick = onNotificationClick
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Notifications,
+                        contentDescription = "Thông báo",
+                        tint = Color(0xFF1A1C19)
+                    )
+                }
+
+                if (unreadCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = (-2).dp, y = 2.dp)
+                            .defaultMinSize(
+                                minWidth = 18.dp,
+                                minHeight = 18.dp
+                            )
+                            .clip(CircleShape)
+                            .background(Color(0xFFE53935))
+                            .padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (unreadCount > 9) "9+" else unreadCount.toString(),
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
 
             val context = LocalContext.current

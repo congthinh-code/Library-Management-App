@@ -276,6 +276,15 @@ class MainActivity : ComponentActivity() {
                             factory = appContainer.notificationViewModelFactory
                         )
 
+                        val notificationUiState by notificationViewModel.uiState
+                            .collectAsStateWithLifecycle()
+
+                        LaunchedEffect(studentId) {
+                            studentId?.takeIf { it.isNotBlank() }?.let { validStudentId ->
+                                notificationViewModel.loadNotifications(validStudentId)
+                            }
+                        }
+
                         if (studentId.isNullOrBlank()) {
 
                             // Tài khoản chưa liên kết sinh viên
@@ -361,11 +370,18 @@ class MainActivity : ComponentActivity() {
                                                 HomeScreen(
                                                     studentId = studentId,
                                                     modifier = Modifier.padding(innerPadding),
+                                                    unreadCount = notificationUiState.unreadCount,
                                                     onAssistantClick = {
                                                         showAssistantScreen = true
                                                     },
                                                     onNotificationClick = {
                                                         showNotificationScreen = true
+                                                    },
+                                                    onViewAllBooksClick = {
+                                                        selectedTab = 1
+                                                        showFavoriteScreen = false
+                                                        showAssistantScreen = false
+                                                        showNotificationScreen = false
                                                     }
                                                 )
                                             }

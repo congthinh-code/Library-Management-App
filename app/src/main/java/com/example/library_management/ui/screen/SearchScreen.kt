@@ -30,6 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
+import com.example.library_management.data.local.entity.FavoriteEntity
+import com.example.library_management.ui.viewmodel.FavoriteViewModel
 import com.example.library_management.LibraryManagementApplication
 import com.example.library_management.data.model.Book
 import com.example.library_management.data.model.sampleBooks
@@ -85,6 +87,19 @@ fun SearchScreen(
     val userUiState by userViewModel.uiState.collectAsState()
 
     val bookUiState by bookViewModel.uiState.collectAsState()
+
+    val favoriteViewModel: FavoriteViewModel = remember(activity, appContainer) {
+        ViewModelProvider(
+            activity,
+            appContainer.favoriteViewModelFactory
+        )[FavoriteViewModel::class.java]
+    }
+
+    val favoriteUiState by favoriteViewModel.uiState.collectAsState()
+
+    LaunchedEffect(studentId) {
+        favoriteViewModel.loadFavorites(studentId)
+    }
 
     var searchText by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Tất cả") }
@@ -328,7 +343,33 @@ fun SearchScreen(
                                 Box(modifier = Modifier.weight(1f)) {
                                     BookCard(
                                         book = book,
-                                        onClick = { selectedBook = book }
+                                        onClick = {
+                                            selectedBook = book
+                                        },
+                                        isFavorite = favoriteUiState.favorites.any {
+                                            it.bookId == book.id
+                                        },
+                                        onFavoriteClick = {
+                                            val isCurrentlyFavorite =
+                                                favoriteUiState.favorites.any {
+                                                    it.bookId == book.id
+                                                }
+
+                                            if (isCurrentlyFavorite) {
+                                                favoriteViewModel.removeFavorite(
+                                                    studentId = studentId,
+                                                    bookId = book.id
+                                                )
+                                            } else {
+                                                favoriteViewModel.addFavorite(
+                                                    FavoriteEntity(
+                                                        studentId = studentId,
+                                                        bookId = book.id,
+                                                        addedAt = System.currentTimeMillis()
+                                                    )
+                                                )
+                                            }
+                                        }
                                     )
                                 }
                             }
