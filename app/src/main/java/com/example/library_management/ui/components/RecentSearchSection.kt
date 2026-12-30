@@ -1,5 +1,6 @@
 package com.example.library_management.ui.components
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -42,7 +43,7 @@ fun RecentSearchSection(
                 Surface(
                     onClick = { onTagClicked(term) },
                     shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFF1F3F4)
+                    color = MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -58,7 +59,7 @@ fun RecentSearchSection(
                         Text(
                             text = term,
                             fontSize = 12.sp,
-                            color = Color(0xFF1A1C19)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }

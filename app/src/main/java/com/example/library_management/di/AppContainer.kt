@@ -67,7 +67,11 @@ class AppContainer(context: Context) {
     }
 
     val authRepository: AuthRepository by lazy {
-        AuthRepository(database.accountDao())
+        AuthRepository(
+            accountDao = database.accountDao(),
+            userRepository = userRepository,
+            database = database
+        )
     }
 
     val notificationRepository: NotificationRepository by lazy {

@@ -52,7 +52,6 @@ import com.example.library_management.ui.viewmodel.UserViewModel
 import com.example.library_management.LibraryManagementApplication
 import com.example.library_management.ui.viewmodel.AuthViewModel
 
-private val UserGreen = Color(0xFF006C45)
 
 @Composable
 fun AdminUserScreen(
@@ -72,6 +71,8 @@ fun AdminUserScreen(
     val authUiState by authViewModel.uiState.collectAsState()
 
     LaunchedEffect(Unit) {
+        // Tải lại để thấy sinh viên vừa tự đăng ký.
+        userViewModel.loadUsers()
         authViewModel.loadStudentAccounts()
     }
 
@@ -124,7 +125,7 @@ fun AdminUserScreen(
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState)
         },
-        containerColor = Color(0xFFF7F9F7)
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
 
         Column(
@@ -140,7 +141,7 @@ fun AdminUserScreen(
                 text = "Quản lý sinh viên",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -213,7 +214,7 @@ fun AdminUserScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        CircularProgressIndicator(color = UserGreen)
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("Đang tải dữ liệu...")
                     }
@@ -361,7 +362,7 @@ private fun UserCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 2.dp
@@ -374,7 +375,7 @@ private fun UserCard(
                 text = user.fullName,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = UserGreen
+                color = MaterialTheme.colorScheme.primary
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -389,7 +390,7 @@ private fun UserCard(
             if (hasAccount) {
                 Text(
                     text = "✓ Đã có tài khoản đăng nhập",
-                    color = UserGreen,
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -431,7 +432,8 @@ private fun UserCard(
                     onClick = onDelete,
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFD32F2F)
+                        containerColor = Color(0xFFD32F2F),
+                        contentColor = Color.White
                     )
                 ) {
                     Text("Xóa")
@@ -454,7 +456,7 @@ private fun UserInfoRow(
         Text(
             text = "$label: ",
             fontWeight = FontWeight.Medium,
-            color = Color.DarkGray
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         Text(
@@ -582,7 +584,7 @@ private fun UserFormDialog(
             ) {
                 Text(
                     "Lưu",
-                    color = if (isValid) UserGreen else Color.Gray
+                    color = if (isValid) MaterialTheme.colorScheme.primary else Color.Gray
                 )
             }
         },
@@ -649,7 +651,7 @@ private fun StudentAccountDialog(
                 Text(
                     text = "Sinh viên: ${user.fullName}",
                     fontWeight = FontWeight.SemiBold,
-                    color = UserGreen
+                    color = MaterialTheme.colorScheme.primary
                 )
 
                 Text("Mã sinh viên: ${user.studentId}")
@@ -708,7 +710,7 @@ private fun StudentAccountDialog(
             ) {
                 Text(
                     "Tạo tài khoản",
-                    color = if (isValid) UserGreen else Color.Gray
+                    color = if (isValid) MaterialTheme.colorScheme.primary else Color.Gray
                 )
             }
         },

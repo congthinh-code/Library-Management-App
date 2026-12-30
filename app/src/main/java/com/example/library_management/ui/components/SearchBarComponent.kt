@@ -1,6 +1,7 @@
 
 package com.example.library_management.ui.components
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -139,8 +140,8 @@ fun SearchBarComponent(
                 focusedBorderColor = Color.Transparent,
                 unfocusedBorderColor = Color.Transparent,
                 disabledBorderColor = Color.Transparent,
-                focusedContainerColor = Color(0xFFF1F3F4),
-                unfocusedContainerColor = Color(0xFFF1F3F4)
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
             ),
             singleLine = true,
             modifier = Modifier

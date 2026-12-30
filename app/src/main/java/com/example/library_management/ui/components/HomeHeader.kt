@@ -1,5 +1,6 @@
 package com.example.library_management.ui.components
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -58,7 +59,7 @@ fun HomeHeader(
                     text = "Thư Viện Số",
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
-                    color = Color(0xFF1A1C19)
+                    color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
                     text = subtitle,
@@ -82,7 +83,7 @@ fun HomeHeader(
                     Icon(
                         imageVector = Icons.Outlined.Notifications,
                         contentDescription = "Thông báo",
-                        tint = Color(0xFF1A1C19)
+                        tint = MaterialTheme.colorScheme.onBackground
                     )
                 }
 

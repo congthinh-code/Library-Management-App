@@ -1,12 +1,17 @@
 
 package com.example.library_management.data.repository
 
+import androidx.room.withTransaction
 import com.example.library_management.data.local.dao.AccountDao
+import com.example.library_management.data.local.database.LibraryDatabase
 import com.example.library_management.data.local.entity.AccountEntity
+import com.example.library_management.data.local.entity.UserEntity
 import com.example.library_management.data.security.PasswordHasher
 
 class AuthRepository(
-    private val accountDao: AccountDao
+    private val accountDao: AccountDao,
+    private val userRepository: UserRepository,
+    private val database: LibraryDatabase
 ) {
 
     companion object {
@@ -145,6 +150,37 @@ class AuthRepository(
             role = ROLE_STUDENT,
             studentId = normalizedStudentId
         )
+    }
+
+    // Sinh viên tự đăng ký: tạo hồ sơ và tài khoản trong cùng một transaction,
+    // nếu một bước lỗi thì không lưu lại gì.
+    suspend fun registerStudent(
+        user: UserEntity,
+        username: String,
+        password: String
+    ) {
+        database.withTransaction {
+            val studentId = user.studentId.trim()
+
+            // Không cho tự nhận hồ sơ đã có, vì hồ sơ đó có thể kèm lịch sử mượn
+            // và tiền phạt của người khác. So sánh không phân biệt hoa thường.
+            val isExistingStudent = userRepository.getAllUsers().any {
+                it.studentId.equals(studentId, ignoreCase = true)
+            }
+
+            require(!isExistingStudent) {
+                "Mã sinh viên đã có trong hệ thống. " +
+                        "Nếu bạn chưa có tài khoản, vui lòng liên hệ thủ thư."
+            }
+
+            userRepository.insertUser(user)
+
+            createStudentAccount(
+                username = username,
+                password = password,
+                studentId = studentId
+            )
+        }
     }
 
     // Lấy danh sách mã sinh viên đã có tài khoản.

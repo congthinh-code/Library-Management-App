@@ -1,6 +1,7 @@
 
 package com.example.library_management.ui.components
 
+import androidx.compose.material3.MaterialTheme
 import java.io.File
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -42,7 +43,7 @@ fun BookCard(
             .clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 2.dp
@@ -121,7 +122,7 @@ fun BookCard(
                 fontSize = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                color = Color(0xFF1A1C19)
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             // Tác giả

@@ -1,5 +1,7 @@
 package com.example.library_management.ui.components
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import coil.compose.AsyncImage
 import java.io.File
 import androidx.compose.foundation.layout.*
@@ -36,6 +38,7 @@ fun BookDetailDialog(
             },
             text = {
                 Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     DetailBookCover(

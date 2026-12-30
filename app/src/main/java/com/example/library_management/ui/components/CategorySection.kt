@@ -1,5 +1,6 @@
 package com.example.library_management.ui.components
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -32,8 +33,8 @@ fun CategorySection(
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = Color(0xFF006C45),
                     selectedLabelColor = Color.White,
-                    containerColor = Color.White,
-                    labelColor = Color(0xFF1A1C19)
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    labelColor = MaterialTheme.colorScheme.onSurface
                 ),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,

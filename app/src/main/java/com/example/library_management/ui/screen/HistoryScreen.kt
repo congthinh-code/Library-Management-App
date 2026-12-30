@@ -1,5 +1,7 @@
 package com.example.library_management.ui.screen
 
+import com.example.library_management.ui.theme.danger
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -45,6 +47,7 @@ import java.util.Locale
 fun HistoryScreen(
     studentId: String,
     modifier: Modifier = Modifier,
+    unreadCount: Int = 0,
     onNotificationClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -66,6 +69,7 @@ fun HistoryScreen(
 
     LaunchedEffect(studentId) {
         userViewModel.getUserById(studentId)
+        borrowRecordViewModel.observeStudentStats(studentId)
     }
 
     val userUiState by userViewModel.uiState.collectAsState()
@@ -73,8 +77,23 @@ fun HistoryScreen(
     val borrowRecordUiState by borrowRecordViewModel.uiState.collectAsState()
     val bookUiState by bookViewModel.uiState.collectAsState()
 
-    LaunchedEffect(borrowRecordUiState.borrowRecords) {
+    LaunchedEffect(borrowRecordUiState.studentBorrowRecords) {
         bookViewModel.refreshBooks()
+    }
+
+    // Báo kết quả trả sách và thanh toán tiền phạt.
+    LaunchedEffect(
+        borrowRecordUiState.successMessage,
+        borrowRecordUiState.errorMessage
+    ) {
+        val message = borrowRecordUiState.successMessage
+            ?: borrowRecordUiState.errorMessage
+
+        if (message != null) {
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            borrowRecordViewModel.clearMessage()
+            borrowRecordViewModel.clearError()
+        }
     }
 
     var selectedFilter by remember {
@@ -84,7 +103,7 @@ fun HistoryScreen(
     val filters = listOf("Tất cả", "Đang mượn", "Đã trả", "Quá hạn")
 
     // Chỉ lấy lịch sử của sinh viên đang đăng nhập
-    val studentBorrowRecords = borrowRecordUiState.borrowRecords.filter {
+    val studentBorrowRecords = borrowRecordUiState.studentBorrowRecords.filter {
         it.studentId == studentId
     }
 
@@ -132,7 +151,7 @@ fun HistoryScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFFF8F9FA)) // Nền sáng xám rất nhạt theo thiết kế Stitch
+            .background(MaterialTheme.colorScheme.background) // Nền sáng xám rất nhạt theo thiết kế Stitch
     ) {
         LazyColumn(
             modifier = Modifier
@@ -145,7 +164,10 @@ fun HistoryScreen(
             item {
                 HomeHeader(
                     subtitle = "Lịch Sử Mượn Sách",
-                    avatarUrl = userUiState.selectedUser?.avatarUrl,
+                    avatarUrl = userUiState.selectedUser
+                        ?.takeIf { it.studentId == studentId }
+                        ?.avatarUrl,
+                    unreadCount = unreadCount,
                     onNotificationClick = onNotificationClick
                 )
             }
@@ -159,7 +181,7 @@ fun HistoryScreen(
                         text = "Lịch sử mượn sách",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1A1C19)
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
                         text = "Theo dõi các sách bạn đã và đang mượn",
@@ -201,8 +223,8 @@ fun HistoryScreen(
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = Color(0xFF006C45),
                                 selectedLabelColor = Color.White,
-                                containerColor = Color.White,
-                                labelColor = Color(0xFF1A1C19)
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                labelColor = MaterialTheme.colorScheme.onSurface
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
@@ -245,7 +267,7 @@ fun HistoryScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = Color.White
+                            containerColor = MaterialTheme.colorScheme.surface
                         ),
                         elevation = CardDefaults.cardElevation(
                             defaultElevation = 1.dp
@@ -259,7 +281,7 @@ fun HistoryScreen(
                                 text = "Thông tin tiền phạt",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF1A1C19)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
 
                             Row(
@@ -278,9 +300,9 @@ fun HistoryScreen(
                                     ),
                                     fontWeight = FontWeight.Bold,
                                     color = if (borrowRecord.fineAmount > 0L) {
-                                        Color(0xFFD32F2F)
+                                        MaterialTheme.colorScheme.danger
                                     } else {
-                                        Color(0xFF006C45)
+                                        MaterialTheme.colorScheme.primary
                                     },
                                     fontSize = 14.sp
                                 )
@@ -289,13 +311,13 @@ fun HistoryScreen(
                             if (borrowRecord.fineAmount <= 0L) {
                                 Text(
                                     text = "Không phát sinh tiền phạt.",
-                                    color = Color(0xFF006C45),
+                                    color = MaterialTheme.colorScheme.primary,
                                     fontSize = 13.sp
                                 )
                             } else if (borrowRecord.finePaid) {
                                 Text(
                                     text = "Đã thanh toán",
-                                    color = Color(0xFF006C45),
+                                    color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 13.sp
                                 )
@@ -312,7 +334,7 @@ fun HistoryScreen(
                             } else {
                                 Text(
                                     text = "Chưa thanh toán",
-                                    color = Color(0xFFD32F2F),
+                                    color = MaterialTheme.colorScheme.danger,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 13.sp
                                 )
@@ -322,7 +344,7 @@ fun HistoryScreen(
                                         recordToPay = borrowRecord.recordId
                                     },
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xFF006C45)
+                                        containerColor = MaterialTheme.colorScheme.primary
                                     ),
                                     shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.fillMaxWidth()
@@ -368,7 +390,7 @@ fun HistoryScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        borrowRecordViewModel.returnBook(recordId)
+                        borrowRecordViewModel.returnBook(recordId, studentId)
                         recordToReturn = null
                     }
                 ) {
@@ -379,6 +401,42 @@ fun HistoryScreen(
                 TextButton(
                     onClick = {
                         recordToReturn = null
+                    }
+                ) {
+                    Text("Hủy")
+                }
+            }
+        )
+    }
+
+    recordToPay?.let { recordId ->
+        AlertDialog(
+            onDismissRequest = {
+                recordToPay = null
+            },
+            title = {
+                Text("Xác nhận thanh toán")
+            },
+            text = {
+                Text("Bạn xác nhận đã thanh toán tiền phạt của phiếu mượn này?")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        borrowRecordViewModel.confirmFinePayment(
+                            recordId = recordId,
+                            studentId = studentId
+                        )
+                        recordToPay = null
+                    }
+                ) {
+                    Text("Xác nhận")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        recordToPay = null
                     }
                 ) {
                     Text("Hủy")

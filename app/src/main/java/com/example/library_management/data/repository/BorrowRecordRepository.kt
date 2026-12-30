@@ -161,6 +161,15 @@ class BorrowRecordRepository(
         }
 
         return database.withTransaction {
+            check(
+                borrowRecordDao.countActiveBorrows(
+                    normalizedRecord.studentId,
+                    normalizedRecord.bookId
+                ) == 0
+            ) {
+                "Bạn đang mượn cuốn sách này và chưa trả."
+            }
+
             val updatedRows = bookDao.decreaseAvailableQuantity(
                 normalizedRecord.bookId
             )
@@ -179,14 +188,28 @@ class BorrowRecordRepository(
      * Cập nhật trạng thái và ngày trả,
      * đồng thời tăng số lượng sách khả dụng trong cùng transaction.
      */
-    suspend fun returnBook(recordId: Int): Boolean {
+    suspend fun returnBook(
+        recordId: Int,
+        studentId: String
+    ): Boolean {
         require(recordId > 0) {
             "Mã bản ghi mượn không hợp lệ."
+        }
+
+        val trimmedStudentId = studentId.trim()
+
+        require(trimmedStudentId.isNotEmpty()) {
+            "Mã sinh viên không được để trống."
         }
 
         return database.withTransaction {
             val record = borrowRecordDao.getBorrowRecordById(recordId)
                 ?: return@withTransaction false
+
+            // Kiểm tra quyền sở hữu phiếu mượn.
+            if (record.studentId != trimmedStudentId) {
+                return@withTransaction false
+            }
 
             // Không cho phép trả lại sách đã trả.
             if (

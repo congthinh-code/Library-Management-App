@@ -1,5 +1,6 @@
 package com.example.library_management.ui.components
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
@@ -20,7 +21,7 @@ fun AppBottomNavigation(
     onTabSelected: (Int) -> Unit
 ) {
     NavigationBar(
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 8.dp
     ) {
         NavigationBarItem(
@@ -30,7 +31,7 @@ fun AppBottomNavigation(
             onClick = { onTabSelected(0) },
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = Color(0xFF006C45),
-                selectedTextColor = Color(0xFF006C45),
+                selectedTextColor = MaterialTheme.colorScheme.primary,
                 indicatorColor = Color(0xFFE8F5E9),
                 unselectedIconColor = Color.Gray,
                 unselectedTextColor = Color.Gray
@@ -43,7 +44,7 @@ fun AppBottomNavigation(
             onClick = { onTabSelected(1) },
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = Color(0xFF006C45),
-                selectedTextColor = Color(0xFF006C45),
+                selectedTextColor = MaterialTheme.colorScheme.primary,
                 indicatorColor = Color(0xFFE8F5E9),
                 unselectedIconColor = Color.Gray,
                 unselectedTextColor = Color.Gray
@@ -56,7 +57,7 @@ fun AppBottomNavigation(
             onClick = { onTabSelected(2) },
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = Color(0xFF006C45),
-                selectedTextColor = Color(0xFF006C45),
+                selectedTextColor = MaterialTheme.colorScheme.primary,
                 indicatorColor = Color(0xFFE8F5E9),
                 unselectedIconColor = Color.Gray,
                 unselectedTextColor = Color.Gray
@@ -69,7 +70,7 @@ fun AppBottomNavigation(
             onClick = { onTabSelected(3) },
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = Color(0xFF006C45),
-                selectedTextColor = Color(0xFF006C45),
+                selectedTextColor = MaterialTheme.colorScheme.primary,
                 indicatorColor = Color(0xFFE8F5E9),
                 unselectedIconColor = Color.Gray,
                 unselectedTextColor = Color.Gray

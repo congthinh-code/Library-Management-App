@@ -210,6 +210,18 @@ interface BookDao {
     @Query("SELECT COUNT(*) FROM books WHERE coverImage = :coverImage")
     suspend fun countBooksUsingCover(coverImage: String): Int
 
+    /**
+     * Đếm số bản của một đầu sách đang được mượn và chưa trả.
+     */
+    @Query("SELECT COUNT(*) FROM borrow_records WHERE bookId = :bookId AND returnDate IS NULL")
+    suspend fun countBorrowedCopies(bookId: Int): Int
+
+    /**
+     * Lấy bookId của từng phiếu mượn chưa trả (mỗi phiếu một dòng).
+     */
+    @Query("SELECT bookId FROM borrow_records WHERE returnDate IS NULL")
+    suspend fun getBorrowedBookIds(): List<Int>
+
     @Query("""
     SELECT
         b.bookId AS bookId,

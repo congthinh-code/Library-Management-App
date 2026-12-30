@@ -1,5 +1,7 @@
 package com.example.library_management.ui.components
 
+import com.example.library_management.ui.theme.isDark
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,7 +39,7 @@ fun ProfileHeaderCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -48,10 +50,17 @@ fun ProfileHeaderCard(
                     .height(76.dp)
                     .background(
                         brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color(0xFFE0F2EA),
-                                Color(0xFFF3FAF7)
-                            )
+                            colors = if (MaterialTheme.colorScheme.isDark) {
+                                listOf(
+                                    MaterialTheme.colorScheme.primaryContainer,
+                                    MaterialTheme.colorScheme.surface
+                                )
+                            } else {
+                                listOf(
+                                    Color(0xFFE0F2EA),
+                                    Color(0xFFF3FAF7)
+                                )
+                            }
                         )
                     )
             )
@@ -74,7 +83,7 @@ fun ProfileHeaderCard(
                         .size(84.dp)
                         .clip(CircleShape)
                         .background(Color(0xFFD6EFE4))
-                        .border(4.dp, Color.White, CircleShape),
+                        .border(4.dp, MaterialTheme.colorScheme.surface, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     if (avatarFile != null && avatarFile.exists()) {
@@ -101,7 +110,7 @@ fun ProfileHeaderCard(
                     text = name,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
-                    color = Color(0xFF1A1C19),
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
 
@@ -120,13 +129,13 @@ fun ProfileHeaderCard(
                 // Mã thành viên hiển thị trong nhãn nền xám nhạt, căn giữa
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = Color(0xFFF1F3F4)
+                    color = MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Text(
                         text = "Mã TV: $memberId",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFF444746),
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
                     )
                 }
@@ -138,8 +147,12 @@ fun ProfileHeaderCard(
                     onClick = onEditProfileClick,
                     shape = RoundedCornerShape(20.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = Color(0xFF006C45),
-                        containerColor = Color(0xFFF7FBF9)
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        containerColor = if (MaterialTheme.colorScheme.isDark) {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        } else {
+                            Color(0xFFF7FBF9)
+                        }
                     ),
                     border = BorderStroke(1.dp, Color(0xFFB7DFCE)),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)

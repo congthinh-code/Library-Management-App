@@ -1,6 +1,7 @@
 
 package com.example.library_management.ui.viewmodel
 
+import kotlinx.coroutines.Job
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.library_management.data.local.entity.NotificationEntity
@@ -28,8 +29,12 @@ class NotificationViewModel(
     val uiState: StateFlow<NotificationUiState> =
         _uiState.asStateFlow()
 
+    private var loadJob: Job? = null
+
     fun loadNotifications(studentId: String) {
-        viewModelScope.launch {
+        loadJob?.cancel()
+
+        loadJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(isLoading = true, errorMessage = null)
             }

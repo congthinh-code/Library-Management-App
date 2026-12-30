@@ -95,6 +95,15 @@ interface BorrowRecordDao {
         studentId: String
     ): Flow<List<BorrowRecordEntity>>
 
+    // Đếm phiếu chưa trả của một sinh viên với một đầu sách
+    @Query("""
+    SELECT COUNT(*) FROM borrow_records
+    WHERE studentId = :studentId
+    AND bookId = :bookId
+    AND returnDate IS NULL
+""")
+    suspend fun countActiveBorrows(studentId: String, bookId: Int): Int
+
     // Lấy các lượt mượn chưa trả
     @Query("""
     SELECT * FROM borrow_records

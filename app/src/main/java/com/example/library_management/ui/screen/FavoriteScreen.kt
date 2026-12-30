@@ -1,6 +1,8 @@
 
 package com.example.library_management.ui.screen
 
+import com.example.library_management.ui.components.BorrowResultEffect
+import com.example.library_management.ui.viewmodel.BorrowRecordViewModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -47,10 +49,32 @@ fun FavoriteScreen(
         factory = appContainer.bookViewModelFactory
     )
 
+    val borrowRecordViewModel: BorrowRecordViewModel = viewModel(
+        factory = appContainer.borrowRecordViewModelFactory
+    )
+
+    val borrowUiState by borrowRecordViewModel.uiState.collectAsState()
     val favoriteUiState by favoriteViewModel.uiState.collectAsState()
     val bookUiState by bookViewModel.uiState.collectAsState()
 
     var selectedBook by remember { mutableStateOf<Book?>(null) }
+
+    BorrowResultEffect(
+        uiState = borrowUiState,
+        onSuccess = {
+            bookViewModel.refreshBooks()
+            selectedBook = null
+        },
+        onHandled = {
+            borrowRecordViewModel.clearBorrowActionResult()
+        }
+    )
+
+    // Không hiện lại thông báo yêu thích của cuốn sách hoặc tài khoản trước đó.
+    LaunchedEffect(selectedBook?.id) {
+        favoriteViewModel.clearMessage()
+        favoriteViewModel.clearError()
+    }
 
     LaunchedEffect(studentId) {
         favoriteViewModel.loadFavorites(studentId)
@@ -98,7 +122,7 @@ fun FavoriteScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(
-                        color = Color(0xFF006C45)
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -223,7 +247,7 @@ fun FavoriteScreen(
                             Text(
                                 text = "${favoriteBooks.size} sách",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF006C45),
+                                color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -286,7 +310,7 @@ fun FavoriteScreen(
                                     Text(
                                         text = book.category,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFF006C45),
+                                        color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Medium
                                     )
 
@@ -295,7 +319,7 @@ fun FavoriteScreen(
                                     Text(
                                         text = "Xem chi tiết sách",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = Color(0xFF006C45),
+                                        color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
@@ -363,6 +387,12 @@ fun FavoriteScreen(
                         )
                     )
                 }
+            }
+        },
+        isBorrowLoading = borrowUiState.isLoading,
+        onBorrow = {
+            selectedBook?.let { book ->
+                borrowRecordViewModel.borrowBook(studentId, book.id)
             }
         }
     )

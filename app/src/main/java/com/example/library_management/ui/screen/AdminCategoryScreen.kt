@@ -93,7 +93,7 @@ fun AdminCategoryScreen(
                 text = "Quản lý thể loại",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Spacer(modifier = Modifier.height(12.dp))

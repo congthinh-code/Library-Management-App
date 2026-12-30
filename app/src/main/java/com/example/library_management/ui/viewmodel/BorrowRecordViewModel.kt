@@ -1,5 +1,7 @@
 package com.example.library_management.ui.viewmodel
 
+import kotlinx.coroutines.Job
+import java.util.Calendar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.library_management.data.local.entity.BorrowRecordEntity
@@ -25,6 +27,10 @@ data class BorrowRecordUiState(
     val successMessage: String? = null,
     val borrowActionResult: Boolean? = null,
 
+    // Phiếu mượn của riêng sinh viên đang đăng nhập
+    val observedStudentId: String? = null,
+    val studentBorrowRecords: List<BorrowRecordEntity> = emptyList(),
+
     // Thống kê mượn sách của sinh viên
     val borrowedCount: Int = 0,
     val borrowingCount: Int = 0,
@@ -39,6 +45,8 @@ class BorrowRecordViewModel(
     // StateFlow nội bộ có thể chỉnh sửa, chỉ expose StateFlow bất biến ra ngoài
     private val _uiState = MutableStateFlow(BorrowRecordUiState())
     val uiState: StateFlow<BorrowRecordUiState> = _uiState.asStateFlow()
+
+    private var studentStatsJob: Job? = null
 
     init {
         // Tự động tải danh sách phiếu mượn ngay khi ViewModel được khởi tạo
@@ -227,6 +235,32 @@ class BorrowRecordViewModel(
     }
 
     /**
+     * Tạo phiếu mượn 14 ngày tính từ hôm nay rồi mượn sách.
+     */
+    fun borrowBook(studentId: String, bookId: Int) {
+        val borrowDate = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+
+        val dueDate = borrowDate.clone() as Calendar
+        dueDate.add(Calendar.DAY_OF_YEAR, 14)
+
+        borrowBook(
+            BorrowRecordEntity(
+                studentId = studentId,
+                bookId = bookId,
+                borrowDate = borrowDate.timeInMillis,
+                dueDate = dueDate.timeInMillis,
+                returnDate = null,
+                status = BorrowStatus.BORROWING
+            )
+        )
+    }
+
+    /**
      * Thực hiện mượn sách thông qua Repository.
      * Tải lại danh sách phiếu mượn sau khi thành công.
      */
@@ -289,7 +323,7 @@ class BorrowRecordViewModel(
      * Tải lại danh sách phiếu mượn sau khi trả thành công.
      */
 
-    fun returnBook(recordId: Int) {
+    fun returnBook(recordId: Int, studentId: String) {
         viewModelScope.launch {
             _uiState.update { currentState ->
                 currentState.copy(
@@ -302,7 +336,7 @@ class BorrowRecordViewModel(
             try {
                 // Thực hiện trả sách.
                 val isReturned =
-                    borrowRecordRepository.returnBook(recordId)
+                    borrowRecordRepository.returnBook(recordId, studentId)
 
                 if (isReturned) {
                     // Lấy thông tin phiếu mượn vừa trả.
@@ -529,15 +563,36 @@ class BorrowRecordViewModel(
 
     fun clearBorrowActionResult() {
         _uiState.update { currentState ->
-            currentState.copy(borrowActionResult = null)
+            currentState.copy(
+                borrowActionResult = null,
+                successMessage = null,
+                errorMessage = null
+            )
         }
     }
 
     /**
-     * Theo dõi và cập nhật thống kê mượn sách của sinh viên.
+     * Theo dõi phiếu mượn của sinh viên và cập nhật thống kê mượn sách.
      */
     fun observeStudentStats(studentId: String) {
-        viewModelScope.launch {
+        // Dừng theo dõi sinh viên trước để số liệu không bị ghi lẫn.
+        studentStatsJob?.cancel()
+
+        _uiState.update { currentState ->
+            if (currentState.observedStudentId == studentId) {
+                currentState
+            } else {
+                currentState.copy(
+                    observedStudentId = studentId,
+                    studentBorrowRecords = emptyList(),
+                    borrowedCount = 0,
+                    borrowingCount = 0,
+                    readCount = 0
+                )
+            }
+        }
+
+        studentStatsJob = viewModelScope.launch {
             try {
                 borrowRecordRepository
                     .observeBorrowRecordsByStudent(studentId)
@@ -556,6 +611,7 @@ class BorrowRecordViewModel(
 
                         _uiState.update { currentState ->
                             currentState.copy(
+                                studentBorrowRecords = records,
                                 borrowedCount = borrowedCount,
                                 borrowingCount = borrowingCount,
                                 readCount = readCount

@@ -1,5 +1,10 @@
 package com.example.library_management.ui.screen
 
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,10 +70,20 @@ fun EditProfileDialog(
         mutableStateOf<String?>(null)
     }
 
+    val scope = rememberCoroutineScope()
+
+    var isSavingAvatar by remember {
+        mutableStateOf(false)
+    }
+
     val avatarPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
-        selectedAvatarUri = uri
+        // uri là null khi người dùng hủy chọn ảnh, giữ nguyên ảnh đang có.
+        if (uri != null) {
+            selectedAvatarUri = uri
+            errorMessage = null
+        }
     }
 
     AlertDialog(
@@ -179,7 +194,7 @@ fun EditProfileDialog(
         },
         confirmButton = {
             Button(
-                enabled = !isLoading,
+                enabled = !isLoading && !isSavingAvatar,
                 onClick = {
                     val name = fullName.trim()
                     val mail = email.trim()
@@ -203,21 +218,40 @@ fun EditProfileDialog(
                         return@Button
                     }
 
-                    val avatarPath = selectedAvatarUri?.let { uri ->
-                        AvatarStorage.saveAvatar(context, uri)
-                    } ?: user.avatarUrl
+                    scope.launch {
+                        isSavingAvatar = true
 
-                    onSave(
-                        user.copy(
-                            fullName = name,
-                            email = mail,
-                            faculty = department,
-                            className = classValue,
-                            avatarUrl = avatarPath
+                        val avatarPath = try {
+                            selectedAvatarUri?.let { uri ->
+                                withContext(Dispatchers.IO) {
+                                    AvatarStorage.saveAvatar(context, uri)
+                                }
+                            } ?: user.avatarUrl
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: IllegalArgumentException) {
+                            // Ảnh không hợp lệ hoặc quá lớn.
+                            errorMessage = e.message
+                            isSavingAvatar = false
+                            return@launch
+                        } catch (e: Exception) {
+                            errorMessage = "Không thể lưu ảnh đại diện. Vui lòng thử lại."
+                            isSavingAvatar = false
+                            return@launch
+                        }
+
+                        onSave(
+                            user.copy(
+                                fullName = name,
+                                email = mail,
+                                faculty = department,
+                                className = classValue,
+                                avatarUrl = avatarPath
+                            )
                         )
-                    )
 
-                    onDismiss()
+                        onDismiss()
+                    }
                 }
             ) {
                 if (isLoading) {

@@ -18,15 +18,19 @@ import com.example.library_management.ui.viewmodel.AuthViewModel
 
 @Composable
 fun LoginScreen(
-    authViewModel: AuthViewModel
+    authViewModel: AuthViewModel,
+    onRegisterClick: () -> Unit
 ) {
     val uiState by authViewModel.uiState.collectAsStateWithLifecycle()
 
-    var username by remember { mutableStateOf("") }
+    // Điền sẵn tên đăng nhập nếu sinh viên vừa đăng ký xong.
+    var username by remember {
+        mutableStateOf(uiState.registeredUsername ?: "")
+    }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
 
-    val green = Color(0xFF006C45)
+    val green = MaterialTheme.colorScheme.primary
 
     Box(
         modifier = Modifier
@@ -103,6 +107,14 @@ fun LoginScreen(
                 )
             }
 
+            uiState.successMessage?.let { message ->
+                Text(
+                    text = message,
+                    color = green,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
             Button(
                 onClick = {
                     authViewModel.login(username, password)
@@ -124,6 +136,13 @@ fun LoginScreen(
                 } else {
                     Text("Đăng nhập")
                 }
+            }
+
+            TextButton(
+                onClick = onRegisterClick,
+                enabled = !uiState.isLoading
+            ) {
+                Text("Chưa có tài khoản? Đăng ký")
             }
         }
     }

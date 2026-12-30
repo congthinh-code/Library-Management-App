@@ -7,7 +7,6 @@ val localProperties = Properties().apply {
     }
 }
 
-val geminiApiKey = localProperties.getProperty("GEMINI_API_KEY", "")
 val groqApiKey = localProperties.getProperty("GROQ_API_KEY") ?: ""
 
 plugins {
@@ -31,21 +30,18 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField(
-            "String",
-            "GEMINI_API_KEY",
-            "\"$geminiApiKey\""
-        )
-
-        buildConfigField(
-            "String",
-            "GROQ_API_KEY",
-            "\"$groqApiKey\""
-        )
     }
 
     buildTypes {
+        // Chỉ bản debug chạy trên máy phát triển mới nhận key từ local.properties.
+        debug {
+            buildConfigField("String", "GROQ_API_KEY", "\"$groqApiKey\"")
+        }
+
+        // Không đóng gói API key vào bản phát hành.
         release {
+            buildConfigField("String", "GROQ_API_KEY", "\"\"")
+
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

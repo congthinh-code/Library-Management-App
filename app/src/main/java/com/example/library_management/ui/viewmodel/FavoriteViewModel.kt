@@ -49,6 +49,11 @@ class FavoriteViewModel(
         viewModelScope.launch {
             _uiState.update { currentState ->
                 currentState.copy(
+                    currentStudentId = trimmedStudentId,
+                    // Không giữ sách yêu thích của tài khoản đăng nhập trước.
+                    favorites = currentState.favorites.filter {
+                        it.studentId == trimmedStudentId
+                    },
                     isLoading = true,
                     errorMessage = null
                 )
@@ -58,8 +63,11 @@ class FavoriteViewModel(
                 val loadedFavorites = favoriteRepository.getFavoritesByStudent(trimmedStudentId)
                 _uiState.update { currentState ->
                     currentState.copy(
-                        currentStudentId = trimmedStudentId,
-                        favorites = loadedFavorites,
+                        favorites = if (currentState.currentStudentId == trimmedStudentId) {
+                            loadedFavorites
+                        } else {
+                            currentState.favorites
+                        },
                         isLoading = false,
                         errorMessage = null
                     )

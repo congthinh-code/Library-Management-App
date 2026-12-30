@@ -31,6 +31,7 @@ data class BookUiState(
     val allBooks: List<Book> = emptyList(),
     val books: List<Book> = emptyList(),
     val bookEntities: List<BookEntity> = emptyList(),
+    val borrowedCounts: Map<Int, Int> = emptyMap(),
     val searchQuery: String = "",
     val searchCriteria: BookSearchCriteria = BookSearchCriteria.TITLE,
     val selectedCategory: String? = null,
@@ -69,6 +70,7 @@ class BookViewModel(
             try {
                 val loadedBooks = bookRepository.getAllBooks()
                 val loadedBookEntities = bookRepository.getAllBookEntities()
+                val loadedBorrowedCounts = bookRepository.getBorrowedCounts()
 
                 _uiState.update { currentState ->
                     val filteredBooks = filterBooks(
@@ -82,6 +84,7 @@ class BookViewModel(
                         allBooks = loadedBooks,
                         books = filteredBooks,
                         bookEntities = loadedBookEntities,
+                        borrowedCounts = loadedBorrowedCounts,
                         isLoading = false,
                         errorMessage = null
                     )

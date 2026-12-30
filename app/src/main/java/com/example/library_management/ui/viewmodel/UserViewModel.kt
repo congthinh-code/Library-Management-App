@@ -88,6 +88,9 @@ class UserViewModel(
         viewModelScope.launch {
             _uiState.update { currentState ->
                 currentState.copy(
+                    // Không giữ hồ sơ của tài khoản đăng nhập trước.
+                    selectedUser = currentState.selectedUser
+                        ?.takeIf { it.studentId == studentId },
                     isLoading = true,
                     errorMessage = null
                 )

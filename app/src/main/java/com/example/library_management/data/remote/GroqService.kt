@@ -97,7 +97,7 @@ Quy tắc trả lời:
 
             if (!response.isSuccessful) {
                 throw IOException(
-                    "Groq API lỗi (${response.code}): $responseBody"
+                    "Groq API lỗi (${response.code})."
                 )
             }
 

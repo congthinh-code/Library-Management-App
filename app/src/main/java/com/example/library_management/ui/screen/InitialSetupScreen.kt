@@ -30,7 +30,7 @@ fun InitialSetupScreen(
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
 
-    val green = androidx.compose.ui.graphics.Color(0xFF006C45)
+    val green = MaterialTheme.colorScheme.primary
 
     Box(
         modifier = Modifier

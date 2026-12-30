@@ -1,5 +1,7 @@
 package com.example.library_management.ui.screen
 
+import com.example.library_management.ui.components.BorrowResultEffect
+import com.example.library_management.ui.viewmodel.BorrowRecordViewModel
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,6 +54,7 @@ import com.example.library_management.ui.viewmodel.BookSearchCriteria
 fun SearchScreen(
     studentId: String,
     modifier: Modifier = Modifier,
+    unreadCount: Int = 0,
     onNotificationClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -97,13 +100,47 @@ fun SearchScreen(
 
     val favoriteUiState by favoriteViewModel.uiState.collectAsState()
 
+    // Đồng bộ bộ lọc của ViewModel dùng chung với ô tìm kiếm đang trống.
+    LaunchedEffect(Unit) {
+        bookViewModel.onSearchQueryChanged("")
+        bookViewModel.onCategorySelected(null)
+        bookViewModel.onSearchCriteriaChanged(BookSearchCriteria.TITLE)
+        bookViewModel.refreshBooks()
+    }
+
     LaunchedEffect(studentId) {
         favoriteViewModel.loadFavorites(studentId)
     }
 
+    val borrowRecordViewModel: BorrowRecordViewModel = remember(activity, appContainer) {
+        ViewModelProvider(
+            activity,
+            appContainer.borrowRecordViewModelFactory
+        )[BorrowRecordViewModel::class.java]
+    }
+
+    val borrowUiState by borrowRecordViewModel.uiState.collectAsState()
+
     var searchText by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Tất cả") }
     var selectedBook by remember { mutableStateOf<Book?>(null) }
+
+    BorrowResultEffect(
+        uiState = borrowUiState,
+        onSuccess = {
+            bookViewModel.refreshBooks()
+            selectedBook = null
+        },
+        onHandled = {
+            borrowRecordViewModel.clearBorrowActionResult()
+        }
+    )
+
+    // Không hiện lại thông báo yêu thích của cuốn sách hoặc tài khoản trước đó.
+    LaunchedEffect(selectedBook?.id) {
+        favoriteViewModel.clearMessage()
+        favoriteViewModel.clearError()
+    }
 
     var onlyAvailable by remember { mutableStateOf(false) }
 
@@ -159,7 +196,10 @@ fun SearchScreen(
         item {
             HomeHeader(
                 subtitle = "Tìm Kiếm",
-                avatarUrl = userUiState.selectedUser?.avatarUrl,
+                avatarUrl = userUiState.selectedUser
+                    ?.takeIf { it.studentId == studentId }
+                    ?.avatarUrl,
+                unreadCount = unreadCount,
                 onNotificationClick = onNotificationClick
             )
         }
@@ -171,7 +211,7 @@ fun SearchScreen(
                     text = "Tìm kiếm sách",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1A1C19)
+                    color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
                     text = "Tìm theo tên sách, tác giả hoặc danh mục",
@@ -231,7 +271,7 @@ fun SearchScreen(
                         CircularProgressIndicator(
                             modifier = Modifier.size(14.dp),
                             strokeWidth = 2.dp,
-                            color = Color(0xFF006C45)
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Text(
                             text = "Đang tải danh mục...",
@@ -261,7 +301,7 @@ fun SearchScreen(
                         CircularProgressIndicator(
                             modifier = Modifier.size(14.dp),
                             strokeWidth = 2.dp,
-                            color = Color(0xFF006C45)
+                            color = MaterialTheme.colorScheme.primary
                         )
 
                         Text(
@@ -295,13 +335,13 @@ fun SearchScreen(
                     text = "Kết quả (${filteredBooks.size})",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1A1C19)
+                    color = MaterialTheme.colorScheme.onBackground
                 )
                 if (selectedCategory != "Tất cả" || searchText.isNotBlank()) {
                     Text(
                         text = selectedCategory,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF006C45),
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -321,7 +361,7 @@ fun SearchScreen(
                         text = "Không tìm thấy sách phù hợp",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF1A1C19)
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
                         text = "Thử từ khóa khác hoặc chọn danh mục \"Tất cả\"",
@@ -408,6 +448,36 @@ fun SearchScreen(
 
     BookDetailDialog(
         book = selectedBook,
-        onDismiss = { selectedBook = null }
+        onDismiss = { selectedBook = null },
+        isFavorite = favoriteUiState.favorites.any {
+            it.bookId == selectedBook?.id
+        },
+        isFavoriteLoading = favoriteUiState.isLoading,
+        favoriteMessage = favoriteUiState.successMessage
+            ?: favoriteUiState.errorMessage,
+        onToggleFavorite = {
+            selectedBook?.let { book ->
+                if (favoriteUiState.favorites.any { it.bookId == book.id }) {
+                    favoriteViewModel.removeFavorite(
+                        studentId = studentId,
+                        bookId = book.id
+                    )
+                } else {
+                    favoriteViewModel.addFavorite(
+                        FavoriteEntity(
+                            studentId = studentId,
+                            bookId = book.id,
+                            addedAt = System.currentTimeMillis()
+                        )
+                    )
+                }
+            }
+        },
+        isBorrowLoading = borrowUiState.isLoading,
+        onBorrow = {
+            selectedBook?.let { book ->
+                borrowRecordViewModel.borrowBook(studentId, book.id)
+            }
+        }
     )
 }

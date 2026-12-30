@@ -1,10 +1,13 @@
 
 package com.example.library_management.ui.viewmodel
 
+import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.library_management.data.local.entity.AccountEntity
+import com.example.library_management.data.local.entity.UserEntity
 import com.example.library_management.data.repository.AuthRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,7 +20,9 @@ data class AuthUiState(
     val isSetupRequired: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null,
-    val studentAccountIds: Set<String> = emptySet()
+    val studentAccountIds: Set<String> = emptySet(),
+    // Tên đăng nhập vừa đăng ký thành công, dùng để điền sẵn ở màn hình đăng nhập.
+    val registeredUsername: String? = null
 )
 
 class AuthViewModel(
@@ -217,6 +222,91 @@ class AuthViewModel(
                 )
             }
         }
+    }
+
+    // Sinh viên tự đăng ký tài khoản.
+    fun registerStudent(
+        user: UserEntity,
+        username: String,
+        password: String,
+        confirmPassword: String
+    ) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                errorMessage = null,
+                successMessage = null,
+                registeredUsername = null
+            )
+
+            try {
+                require(
+                    listOf(
+                        user.studentId,
+                        user.fullName,
+                        user.email,
+                        user.faculty,
+                        user.className,
+                        username
+                    ).all { it.isNotBlank() }
+                ) {
+                    "Vui lòng nhập đầy đủ thông tin."
+                }
+
+                require(user.studentId.trim().none { it.isWhitespace() }) {
+                    "Mã sinh viên không được chứa khoảng trắng."
+                }
+
+                require(Patterns.EMAIL_ADDRESS.matcher(user.email.trim()).matches()) {
+                    "Email không hợp lệ."
+                }
+
+                require(password.length >= 8) {
+                    "Mật khẩu phải có ít nhất 8 ký tự."
+                }
+
+                require(password == confirmPassword) {
+                    "Mật khẩu xác nhận không khớp."
+                }
+
+                authRepository.registerStudent(
+                    user = user,
+                    username = username,
+                    password = password
+                )
+
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    registeredUsername = username.trim(),
+                    successMessage = "Đăng ký thành công. Vui lòng đăng nhập."
+                )
+
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (e: IllegalArgumentException) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    errorMessage = e.message
+                        ?: "Thông tin đăng ký không hợp lệ."
+                )
+
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    errorMessage = "Không thể đăng ký. Vui lòng thử lại."
+                )
+            }
+        }
+    }
+
+    // Xóa thông báo cũ trước khi mở màn hình đăng ký.
+    fun clearRegistration() {
+        _uiState.value = _uiState.value.copy(
+            errorMessage = null,
+            successMessage = null,
+            registeredUsername = null
+        )
     }
 
     // Tải danh sách sinh viên đã có tài khoản.

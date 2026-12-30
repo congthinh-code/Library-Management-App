@@ -1,6 +1,9 @@
 
 package com.example.library_management.ui.screen
 
+import com.example.library_management.ui.theme.isDark
+import com.example.library_management.ui.theme.info
+import com.example.library_management.ui.theme.danger
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,7 +28,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val NotificationGreen = Color(0xFF006C45)
 
 @Composable
 fun NotificationScreen(
@@ -73,7 +75,7 @@ fun NotificationScreen(
                 ) {
                     Text(
                         text = "Đọc tất cả",
-                        color = NotificationGreen
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -94,7 +96,7 @@ fun NotificationScreen(
 
             Text(
                 text = "${uiState.unreadCount} chưa đọc",
-                color = NotificationGreen,
+                color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -105,7 +107,7 @@ fun NotificationScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = NotificationGreen)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             }
 
@@ -202,11 +204,11 @@ private fun NotificationItem(
     }
 
     val iconColor = when (notification.type.uppercase()) {
-        "BORROW" -> Color(0xFF1976D2)
-        "RETURN" -> Color(0xFF2E7D32)
+        "BORROW" -> MaterialTheme.colorScheme.info
+        "RETURN" -> MaterialTheme.colorScheme.primary
         "DUE_SOON" -> Color(0xFFED8B00)
-        "OVERDUE" -> Color(0xFFD32F2F)
-        else -> NotificationGreen
+        "OVERDUE" -> MaterialTheme.colorScheme.danger
+        else -> MaterialTheme.colorScheme.primary
     }
 
     val dateText = remember(notification.createdAt) {
@@ -286,7 +288,7 @@ private fun NotificationItem(
                         .padding(start = 6.dp, top = 4.dp)
                         .size(9.dp)
                         .background(
-                            color = NotificationGreen,
+                            color = MaterialTheme.colorScheme.primary,
                             shape = RoundedCornerShape(50)
                         )
                 )

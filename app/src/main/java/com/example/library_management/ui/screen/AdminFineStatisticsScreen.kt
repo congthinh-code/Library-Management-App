@@ -1,6 +1,8 @@
 
 package com.example.library_management.ui.screen
 
+import com.example.library_management.ui.theme.info
+import com.example.library_management.ui.theme.danger
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,8 +32,6 @@ import com.example.library_management.ui.viewmodel.UserViewModel
 import java.text.NumberFormat
 import java.util.Locale
 
-private val LibraryGreen = Color(0xFF006C45)
-private val FineRed = Color(0xFFD32F2F)
 
 @Composable
 fun AdminFineStatisticsScreen(
@@ -119,7 +119,7 @@ fun AdminFineStatisticsScreen(
                     text = "Thống kê thư viện",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black
+                    color = MaterialTheme.colorScheme.onBackground
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -135,7 +135,7 @@ fun AdminFineStatisticsScreen(
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = "Làm mới",
-                        tint = Color.Black
+                        tint = MaterialTheme.colorScheme.onBackground
                     )
                 }
             }
@@ -152,7 +152,7 @@ fun AdminFineStatisticsScreen(
                         text = "Quy mô thư viện",
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                 }
 
@@ -160,7 +160,7 @@ fun AdminFineStatisticsScreen(
                     StatisticsCard(
                         title = "Tổng số sách",
                         value = totalBooks.toString(),
-                        color = Color(0xFF1565C0)
+                        color = MaterialTheme.colorScheme.info
                     )
                 }
 
@@ -168,7 +168,7 @@ fun AdminFineStatisticsScreen(
                     StatisticsCard(
                         title = "Tổng số sinh viên",
                         value = totalStudents.toString(),
-                        color = LibraryGreen
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 
@@ -177,7 +177,7 @@ fun AdminFineStatisticsScreen(
                         text = "Tình trạng mượn sách",
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black,
+                        color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
@@ -186,7 +186,7 @@ fun AdminFineStatisticsScreen(
                     StatisticsCard(
                         title = "Số lượt đang mượn",
                         value = borrowingCount.toString(),
-                        color = Color(0xFF1565C0)
+                        color = MaterialTheme.colorScheme.info
                     )
                 }
 
@@ -194,7 +194,7 @@ fun AdminFineStatisticsScreen(
                     StatisticsCard(
                         title = "Số lượt đã trả",
                         value = returnedCount.toString(),
-                        color = LibraryGreen
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 
@@ -202,7 +202,7 @@ fun AdminFineStatisticsScreen(
                     StatisticsCard(
                         title = "Số lượt quá hạn",
                         value = overdueCount.toString(),
-                        color = FineRed
+                        color = MaterialTheme.colorScheme.danger
                     )
                 }
 
@@ -211,7 +211,7 @@ fun AdminFineStatisticsScreen(
                         text = "Biểu đồ tình trạng mượn sách",
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black,
+                        color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
@@ -229,7 +229,7 @@ fun AdminFineStatisticsScreen(
                         text = "Thống kê tiền phạt",
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black,
+                        color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
@@ -238,7 +238,7 @@ fun AdminFineStatisticsScreen(
                     StatisticsCard(
                         title = "Tổng tiền phạt",
                         value = currencyFormatter.format(totalFine),
-                        color = FineRed
+                        color = MaterialTheme.colorScheme.danger
                     )
                 }
 
@@ -246,7 +246,7 @@ fun AdminFineStatisticsScreen(
                     StatisticsCard(
                         title = "Tiền phạt đã thanh toán",
                         value = currencyFormatter.format(paidFine),
-                        color = LibraryGreen
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 
@@ -255,7 +255,7 @@ fun AdminFineStatisticsScreen(
                         text = "Biểu đồ thanh toán tiền phạt",
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black,
+                        color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
@@ -273,7 +273,7 @@ fun AdminFineStatisticsScreen(
                     item {
                         Text(
                             text = borrowUiState.errorMessage!!,
-                            color = FineRed,
+                            color = MaterialTheme.colorScheme.danger,
                             fontSize = 13.sp
                         )
                     }
@@ -293,7 +293,7 @@ private fun StatisticsCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 2.dp
@@ -331,9 +331,9 @@ private fun BorrowStatusPieChart(
         Locale.getDefault()
     }
     val chartData = listOf(
-        Triple("Đang mượn", borrowingCount, Color(0xFF1976D2)),
-        Triple("Đã trả", returnedCount, Color(0xFF006C45)),
-        Triple("Quá hạn", overdueCount, Color(0xFFD32F2F))
+        Triple("Đang mượn", borrowingCount, MaterialTheme.colorScheme.info),
+        Triple("Đã trả", returnedCount, MaterialTheme.colorScheme.primary),
+        Triple("Quá hạn", overdueCount, MaterialTheme.colorScheme.danger)
     )
 
     val totalCount = chartData.sumOf { it.second }
@@ -342,7 +342,7 @@ private fun BorrowStatusPieChart(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 2.dp
@@ -395,7 +395,7 @@ private fun BorrowStatusPieChart(
                     text = "Tổng $totalCount lượt",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 chartData.forEach { (label, count, color) ->
@@ -417,7 +417,7 @@ private fun BorrowStatusPieChart(
                             Text(
                                 text = label,
                                 fontSize = 14.sp,
-                                color = Color.Black
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
 
@@ -429,7 +429,7 @@ private fun BorrowStatusPieChart(
                             )}%)",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color.Black
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -445,8 +445,8 @@ private fun FinePaymentBarChart(
     paidLabel: String,
     unpaidLabel: String
 ) {
-    val paidColor = LibraryGreen
-    val unpaidColor = FineRed
+    val paidColor = MaterialTheme.colorScheme.primary
+    val unpaidColor = MaterialTheme.colorScheme.danger
 
     val safePaidFine = paidFine.coerceAtLeast(0L)
     val safeUnpaidFine = unpaidFine.coerceAtLeast(0L)
@@ -456,7 +456,7 @@ private fun FinePaymentBarChart(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 2.dp
@@ -555,7 +555,7 @@ private fun FinePaymentBarChart(
                             Text(
                                 text = "Đã thanh toán",
                                 fontSize = 13.sp,
-                                color = Color.Black
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
 
@@ -585,7 +585,7 @@ private fun FinePaymentBarChart(
                             Text(
                                 text = "Chưa thanh toán",
                                 fontSize = 13.sp,
-                                color = Color.Black
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
 

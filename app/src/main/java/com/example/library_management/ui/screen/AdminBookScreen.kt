@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -31,6 +32,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -64,6 +66,8 @@ fun AdminBookScreen(
 
     LaunchedEffect(Unit) {
         categoryViewModel.loadCategories()
+        // Lấy số lượng mới nhất sau các lượt mượn, trả
+        bookViewModel.refreshBooks()
     }
 
     var searchText by remember { mutableStateOf("") }
@@ -82,6 +86,10 @@ fun AdminBookScreen(
             bookViewModel.clearSuccessMessage()
             bookViewModel.clearError()
         }
+    }
+
+    val totalQuantities = remember(uiState.bookEntities) {
+        uiState.bookEntities.associate { it.bookId to it.totalQuantity }
     }
 
     val filteredBooks = remember(uiState.allBooks, searchText) {
@@ -114,7 +122,7 @@ fun AdminBookScreen(
                 text = "Quản lý sách",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -253,7 +261,7 @@ fun AdminBookScreen(
                                         )
 
                                         Text(
-                                            text = "Số lượng còn: ${book.quantity}",
+                                            text = "Số lượng còn: ${book.quantity}/${totalQuantities[book.id] ?: book.quantity}",
                                             style = MaterialTheme.typography.bodySmall
                                         )
                                     }
@@ -315,6 +323,7 @@ fun AdminBookScreen(
         AdminAddBookDialog(
             categories = categoryUiState.categories,
             initialBook = bookToEdit,
+            borrowedCount = uiState.borrowedCounts[bookToEdit.bookId] ?: 0,
             onDismiss = {
                 editingBook = null
             },
@@ -435,6 +444,7 @@ private fun AdminBookCover(
 private fun AdminAddBookDialog(
     categories: List<CategoryEntity>,
     initialBook: BookEntity? = null,
+    borrowedCount: Int = 0,
     onDismiss: () -> Unit,
     onSave: (BookEntity) -> Unit
 ) {
@@ -556,6 +566,8 @@ private fun AdminAddBookDialog(
         unfocusedContainerColor = MaterialTheme.colorScheme.surface
     )
 
+    val enteredQuantity = quantity.toIntOrNull()
+
     val selectedCategory = categories.find {
         it.categoryId == selectedCategoryId
     }
@@ -613,6 +625,40 @@ private fun AdminAddBookDialog(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Tên sách *") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    colors = fieldColors
+                )
+
+                OutlinedTextField(
+                    value = quantity,
+                    onValueChange = { input ->
+                        quantity = input.filter { it in '0'..'9' }.take(6)
+                    },
+                    label = { Text("Tổng số lượng *") },
+                    supportingText = {
+                        Text(
+                            when {
+                                enteredQuantity == null || enteredQuantity <= 0 ->
+                                    "Nhập số nguyên lớn hơn 0."
+
+                                enteredQuantity < borrowedCount ->
+                                    "Đang cho mượn $borrowedCount cuốn, không thể nhập ít hơn."
+
+                                initialBook == null ->
+                                    "Có thể cho mượn: $enteredQuantity cuốn"
+
+                                else ->
+                                    "Đang cho mượn: $borrowedCount, còn lại sau khi lưu: ${enteredQuantity - borrowedCount}"
+                            }
+                        )
+                    },
+                    isError = enteredQuantity == null ||
+                            enteredQuantity <= 0 ||
+                            enteredQuantity < borrowedCount,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     colors = fieldColors
@@ -687,15 +733,6 @@ private fun AdminAddBookDialog(
                 )
 
                 OutlinedTextField(
-                    value = quantity,
-                    onValueChange = { quantity = it },
-                    label = { Text("Tổng số lượng *") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    colors = fieldColors
-                )
-
-                OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
                     label = { Text("Mô tả sách") },
@@ -735,6 +772,9 @@ private fun AdminAddBookDialog(
 
                         parsedQuantity == null || parsedQuantity <= 0 ->
                             "Số lượng phải là số nguyên lớn hơn 0."
+
+                        parsedQuantity < borrowedCount ->
+                            "Tổng số lượng không được nhỏ hơn số đang cho mượn ($borrowedCount)."
 
                         publishYear.isNotBlank() &&
                                 (parsedYear == null || parsedYear <= 0) ->

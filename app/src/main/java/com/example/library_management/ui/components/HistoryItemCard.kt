@@ -1,5 +1,7 @@
 package com.example.library_management.ui.components
 
+import com.example.library_management.ui.theme.danger
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,7 +57,7 @@ fun HistoryItemCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
@@ -74,7 +76,7 @@ fun HistoryItemCard(
                     text = bookTitle,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
-                    color = Color(0xFF1A1C19),
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -125,14 +127,14 @@ fun HistoryItemCard(
                 )
             }
 
-            HorizontalDivider(color = Color(0xFFF1F3F4), thickness = 1.dp)
+            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant, thickness = 1.dp)
 
             // Khung chứa thông tin ngày tháng
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFF8F9FA))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .padding(12.dp)
             ) {
                 Row(
@@ -148,7 +150,7 @@ fun HistoryItemCard(
                         Icon(
                             imageVector = Icons.Default.CalendarToday,
                             contentDescription = null,
-                            tint = Color(0xFF006C45),
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(14.dp)
                         )
                         Column {
@@ -161,7 +163,7 @@ fun HistoryItemCard(
                                 text = history.borrowDate,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1A1C19)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -174,20 +176,20 @@ fun HistoryItemCard(
                         Icon(
                             imageVector = Icons.Default.CalendarToday,
                             contentDescription = null,
-                            tint = if (history.status == BorrowStatus.OVERDUE) Color(0xFFD32F2F) else Color(0xFF006C45),
+                            tint = if (history.status == BorrowStatus.OVERDUE) MaterialTheme.colorScheme.danger else MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(14.dp)
                         )
                         Column {
                             Text(
                                 text = if (history.status == BorrowStatus.OVERDUE) "Hạn trả (Trễ)" else if (history.status == BorrowStatus.RETURNED) "Hạn" else "Hạn trả",
                                 fontSize = 10.sp,
-                                color = if (history.status == BorrowStatus.OVERDUE) Color(0xFFD32F2F) else Color.Gray
+                                color = if (history.status == BorrowStatus.OVERDUE) MaterialTheme.colorScheme.danger else Color.Gray
                             )
                             Text(
                                 text = history.dueDate,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (history.status == BorrowStatus.OVERDUE) Color(0xFFD32F2F) else Color(0xFF1A1C19)
+                                color = if (history.status == BorrowStatus.OVERDUE) MaterialTheme.colorScheme.danger else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -201,7 +203,7 @@ fun HistoryItemCard(
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = Color(0xFF006C45),
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(14.dp)
                             )
                             Column {
@@ -214,7 +216,7 @@ fun HistoryItemCard(
                                     text = history.returnDate,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF006C45)
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
@@ -230,7 +232,7 @@ fun HistoryItemCard(
                     onClick = onReturnBook,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF006C45)
+                        containerColor = MaterialTheme.colorScheme.primary
                     ),
                     shape = RoundedCornerShape(10.dp)
                 ) {

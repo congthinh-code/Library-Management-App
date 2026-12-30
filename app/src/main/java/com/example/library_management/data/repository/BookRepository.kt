@@ -45,6 +45,13 @@ class BookRepository(
     }
 
     /**
+     * Số bản đang được mượn và chưa trả, theo bookId.
+     */
+    suspend fun getBorrowedCounts(): Map<Int, Int> {
+        return bookDao.getBorrowedBookIds().groupingBy { it }.eachCount()
+    }
+
+    /**
      * Thêm sách mới.
      */
     suspend fun insertBook(book: BookEntity): Long {
@@ -73,11 +80,11 @@ class BookRepository(
 
         validateBook(book)
 
-        val borrowedQuantity =
-            existingBook.totalQuantity - existingBook.availableQuantity
+        // Số còn lại luôn tính theo số phiếu mượn chưa trả
+        val borrowedQuantity = bookDao.countBorrowedCopies(book.bookId)
 
         require(book.totalQuantity >= borrowedQuantity) {
-            "Tổng số lượng mới không được nhỏ hơn số sách đang được mượn."
+            "Tổng số lượng mới không được nhỏ hơn số sách đang được mượn ($borrowedQuantity)."
         }
 
         val updatedBook = normalizeBook(
@@ -228,7 +235,7 @@ class BookRepository(
             val isRelevant = if (keywords.size == 1) {
                 score >= 3
             } else {
-                matchedKeywords >= 2 && score >= 4
+                score >= 4
             }
 
             if (isRelevant) {
@@ -273,7 +280,9 @@ class BookRepository(
         "voi", "va", "cac", "nhung",
         "thu", "vien", "hien", "tai",
         "danh", "muc", "lien", "quan",
-        "den", "duoc", "khong"
+        "den", "duoc", "khong",
+        "hoc", "doc", "goi", "can", "cua",
+        "con", "the", "an"
     )
 
 }

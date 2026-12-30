@@ -1,5 +1,6 @@
 package com.example.library_management.ui.screen
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -46,6 +47,7 @@ fun PersonalScreen(
     onHistoryClick: () -> Unit = {},
     onFavoriteClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {},
+    unreadCount: Int = 0,
     onNotificationClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -79,7 +81,29 @@ fun PersonalScreen(
         borrowRecordViewModel.observeStudentStats(studentId)
     }
 
+    // Không dùng hồ sơ của tài khoản đăng nhập trước.
     val currentUser = userUiState.selectedUser
+        ?.takeIf { it.studentId == studentId }
+
+    var isSavingProfile by remember {
+        mutableStateOf(false)
+    }
+
+    // Báo kết quả lưu hồ sơ vì hộp thoại đã đóng trước khi database cập nhật xong.
+    LaunchedEffect(
+        isSavingProfile,
+        userUiState.successMessage,
+        userUiState.errorMessage
+    ) {
+        val message = userUiState.successMessage ?: userUiState.errorMessage
+
+        if (isSavingProfile && message != null) {
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            userViewModel.clearMessage()
+            userViewModel.clearError()
+            isSavingProfile = false
+        }
+    }
 
     Box(
         modifier = modifier
@@ -98,6 +122,7 @@ fun PersonalScreen(
                 HomeHeader(
                     subtitle = "Cá Nhân",
                     avatarUrl = currentUser?.avatarUrl,
+                    unreadCount = unreadCount,
                     onNotificationClick = onNotificationClick
                 )
             }
@@ -362,6 +387,7 @@ fun PersonalScreen(
             },
             onSave = { updatedUser ->
                 userViewModel.updateUser(updatedUser)
+                isSavingProfile = true
             }
         )
     }

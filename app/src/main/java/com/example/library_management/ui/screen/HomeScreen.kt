@@ -1,5 +1,6 @@
 package com.example.library_management.ui.screen
 
+import com.example.library_management.ui.components.BorrowResultEffect
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -12,7 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import android.widget.Toast
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.ui.draw.clip
@@ -27,11 +27,7 @@ import com.example.library_management.ui.viewmodel.BookViewModel
 import com.example.library_management.ui.viewmodel.UserViewModel
 import com.example.library_management.ui.viewmodel.FavoriteViewModel
 import com.example.library_management.ui.viewmodel.BorrowRecordViewModel
-import com.example.library_management.data.local.entity.BorrowRecordEntity
-import com.example.library_management.ui.viewmodel.NotificationViewModel
 import com.example.library_management.ui.viewmodel.BookSearchCriteria
-import com.example.library_management.data.model.BorrowStatus
-import java.util.Calendar
 import java.text.Normalizer
 import java.util.Locale
 
@@ -81,15 +77,15 @@ fun HomeScreen(
         factory = appContainer.userViewModelFactory
     )
 
-    val notificationViewModel: NotificationViewModel = viewModel(
-        factory = appContainer.notificationViewModelFactory
-    )
-
-    val notificationUiState by notificationViewModel.uiState.collectAsState()
-
     val userUiState by userViewModel.uiState.collectAsState()
 
     val borrowUiState by borrowRecordViewModel.uiState.collectAsState()
+
+    // Ô tìm kiếm trống khi mở màn hình nên đưa tiêu chí về mặc định và tải lại sách.
+    LaunchedEffect(Unit) {
+        bookViewModel.onSearchCriteriaChanged(BookSearchCriteria.TITLE)
+        bookViewModel.refreshBooks()
+    }
 
     LaunchedEffect(studentId) {
         favoriteViewModel.loadFavorites(studentId)
@@ -97,10 +93,6 @@ fun HomeScreen(
 
     LaunchedEffect(studentId) {
         userViewModel.getUserById(studentId)
-    }
-
-    LaunchedEffect(studentId) {
-        notificationViewModel.loadNotifications(studentId)
     }
 
     var searchText by remember { mutableStateOf("") }
@@ -117,32 +109,21 @@ fun HomeScreen(
         mutableStateOf(BookSortOrder.NAME_ASC)
     }
 
-    LaunchedEffect(borrowUiState.borrowActionResult) {
-        when (borrowUiState.borrowActionResult) {
-            true -> {
-                Toast.makeText(
-                    context,
-                    "Mượn sách thành công!",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                bookViewModel.refreshBooks()
-                selectedBook = null
-                borrowRecordViewModel.clearBorrowActionResult()
-            }
-
-            false -> {
-                Toast.makeText(
-                    context,
-                    "Mượn sách thất bại!",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                borrowRecordViewModel.clearBorrowActionResult()
-            }
-
-            null -> Unit
+    BorrowResultEffect(
+        uiState = borrowUiState,
+        onSuccess = {
+            bookViewModel.refreshBooks()
+            selectedBook = null
+        },
+        onHandled = {
+            borrowRecordViewModel.clearBorrowActionResult()
         }
+    )
+
+    // Không hiện lại thông báo yêu thích của cuốn sách hoặc tài khoản trước đó.
+    LaunchedEffect(selectedBook?.id) {
+        favoriteViewModel.clearMessage()
+        favoriteViewModel.clearError()
     }
 
     val categories = listOf("Tất cả") +
@@ -203,7 +184,9 @@ fun HomeScreen(
     ) {
         item {
             HomeHeader(
-                avatarUrl = userUiState.selectedUser?.avatarUrl,
+                avatarUrl = userUiState.selectedUser
+                    ?.takeIf { it.studentId == studentId }
+                    ?.avatarUrl,
                 unreadCount = unreadCount,
                 onNotificationClick = onNotificationClick
             )
@@ -279,7 +262,7 @@ fun HomeScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(
-                        color = Color(0xFF006C45)
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -364,14 +347,14 @@ fun HomeScreen(
                     Text(
                         text = "Xem tất cả",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF006C45),
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
                     )
 
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = "Xem tất cả sách",
-                        tint = Color(0xFF006C45),
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -484,26 +467,7 @@ fun HomeScreen(
         isBorrowLoading = borrowUiState.isLoading,
         onBorrow = {
             selectedBook?.let { book ->
-                val borrowDate = Calendar.getInstance().apply {
-                    set(Calendar.HOUR_OF_DAY, 0)
-                    set(Calendar.MINUTE, 0)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                }
-
-                val dueDate = borrowDate.clone() as Calendar
-                dueDate.add(Calendar.DAY_OF_YEAR, 14)
-
-                val record = BorrowRecordEntity(
-                    studentId = studentId,
-                    bookId = book.id,
-                    borrowDate = borrowDate.timeInMillis,
-                    dueDate = dueDate.timeInMillis,
-                    returnDate = null,
-                    status = BorrowStatus.BORROWING
-                )
-
-                borrowRecordViewModel.borrowBook(record)
+                borrowRecordViewModel.borrowBook(studentId, book.id)
             }
         },
     )

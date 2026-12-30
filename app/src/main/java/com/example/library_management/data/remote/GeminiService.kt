@@ -1,6 +1,5 @@
 package com.example.library_management.data.remote
 
-import com.example.library_management.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -11,9 +10,10 @@ import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-class GeminiService {
-
-    private val apiKey = BuildConfig.GEMINI_API_KEY
+class GeminiService(
+    // Không đọc key từ BuildConfig để key không bị đóng gói vào APK.
+    private val apiKey: String
+) {
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)

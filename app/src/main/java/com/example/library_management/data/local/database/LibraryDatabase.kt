@@ -232,7 +232,14 @@ abstract class LibraryDatabase : RoomDatabase() {
 
                 try {
                     database.withTransaction {
-                        seedMissingCategoriesAndBooks(database)
+                        // Chỉ nạp dữ liệu mẫu cho database mới, không thêm lại
+                        // sách hoặc phiếu mượn mẫu mà người dùng đã xóa.
+                        if (
+                            database.bookDao().getAllBooks().isEmpty() &&
+                            database.borrowRecordDao().getAllBorrowRecords().isEmpty()
+                        ) {
+                            seedMissingCategoriesAndBooks(database)
+                        }
                     }
                 } catch (e: Exception) {
                     Log.e(
@@ -388,7 +395,7 @@ abstract class LibraryDatabase : RoomDatabase() {
                     description = "Hướng dẫn viết mã sạch, dễ đọc, dễ bảo trì và tái cấu trúc trong phát triển phần mềm.",
                     coverImage = null,
                     totalQuantity = 10,
-                    availableQuantity = 7
+                    availableQuantity = 9
                 ),
                 SeedBookSpec(
                     bookId = 102,
@@ -400,7 +407,7 @@ abstract class LibraryDatabase : RoomDatabase() {
                     description = "Cẩm nang tư duy, thực hành và kỹ năng nghề nghiệp dành cho lập trình viên chuyên nghiệp.",
                     coverImage = null,
                     totalQuantity = 8,
-                    availableQuantity = 5
+                    availableQuantity = 8
                 ),
                 SeedBookSpec(
                     bookId = 103,
@@ -412,7 +419,7 @@ abstract class LibraryDatabase : RoomDatabase() {
                     description = "Tập hợp các thực hành tốt nhất và chuẩn mực khi lập trình ngôn ngữ Java.",
                     coverImage = null,
                     totalQuantity = 9,
-                    availableQuantity = 6
+                    availableQuantity = 9
                 ),
                 SeedBookSpec(
                     bookId = 104,
@@ -436,7 +443,7 @@ abstract class LibraryDatabase : RoomDatabase() {
                     description = "Tài liệu tham khảo toàn diện về cú pháp, thư viện chuẩn và các tính năng của Java.",
                     coverImage = null,
                     totalQuantity = 6,
-                    availableQuantity = 4
+                    availableQuantity = 6
                 ),
                 SeedBookSpec(
                     bookId = 106,
@@ -448,7 +455,7 @@ abstract class LibraryDatabase : RoomDatabase() {
                     description = "Hướng dẫn chuyên sâu về ngôn ngữ Kotlin, coroutines, DSL và khả năng tương tác với Java.",
                     coverImage = null,
                     totalQuantity = 8,
-                    availableQuantity = 6
+                    availableQuantity = 7
                 ),
                 SeedBookSpec(
                     bookId = 107,
@@ -460,7 +467,7 @@ abstract class LibraryDatabase : RoomDatabase() {
                     description = "Khám phá lập trình hàm, bất đồng bộ và thiết kế mã nguồn hiệu quả với Kotlin.",
                     coverImage = null,
                     totalQuantity = 5,
-                    availableQuantity = 3
+                    availableQuantity = 5
                 ),
                 SeedBookSpec(
                     bookId = 108,
@@ -472,7 +479,7 @@ abstract class LibraryDatabase : RoomDatabase() {
                     description = "Giáo trình nền tảng về cấu trúc dữ liệu, thiết kế và phân tích độ phức tạp thuật toán.",
                     coverImage = null,
                     totalQuantity = 10,
-                    availableQuantity = 4
+                    availableQuantity = 10
                 ),
                 SeedBookSpec(
                     bookId = 109,
@@ -484,7 +491,7 @@ abstract class LibraryDatabase : RoomDatabase() {
                     description = "Giải thích các thuật toán phổ biến bằng minh họa trực quan và ví dụ dễ hiểu.",
                     coverImage = null,
                     totalQuantity = 7,
-                    availableQuantity = 5
+                    availableQuantity = 7
                 ),
                 SeedBookSpec(
                     bookId = 110,
@@ -496,7 +503,7 @@ abstract class LibraryDatabase : RoomDatabase() {
                     description = "Kiến thức cốt lõi về mô hình dữ liệu quan hệ, SQL, giao dịch, chỉ mục và quản trị CSDL.",
                     coverImage = null,
                     totalQuantity = 9,
-                    availableQuantity = 6
+                    availableQuantity = 9
                 ),
                 SeedBookSpec(
                     bookId = 111,
@@ -520,7 +527,7 @@ abstract class LibraryDatabase : RoomDatabase() {
                     description = "Tổng quan khoa học máy tính từ kiến trúc hệ thống, mạng máy tính đến kỹ nghệ phần mềm.",
                     coverImage = null,
                     totalQuantity = 8,
-                    availableQuantity = 5
+                    availableQuantity = 8
                 ),
 
                 SeedBookSpec(
